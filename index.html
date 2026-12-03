@@ -347,7 +347,7 @@ body.trayopen #trayTip{opacity:1}
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '6';
+const APP_VERSION = '7';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -427,10 +427,23 @@ const sfx = (() => {
   }
   return {
     init,
+    // crisp paper "fwip": short, bright, quiet, with a tiny flutter
     flip() { if (!on()) return; const t = ac.currentTime;
-      nz(t, .42, 'bandpass', 700, 2400, .9, .09, .08); nz(t + .05, .3, 'highpass', 3000, null, .5, .018, .05); },
-    land() { if (!on()) return; const t = ac.currentTime; nz(t, .14, 'lowpass', 450, 200, .7, .08, .01); },
-    rustle() { if (!on()) return; const t = ac.currentTime; nz(t, .18, 'bandpass', 1800, 3200, 1.2, .025, .03); },
+      const src = ac.createBufferSource(); src.buffer = noise;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500;
+      const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .6;
+      bp.frequency.setValueAtTime(5200, t); bp.frequency.exponentialRampToValueAtTime(2300, t + .2);
+      const g = ac.createGain(); const G = .045;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(G, t + .014);
+      g.gain.exponentialRampToValueAtTime(G * .45, t + .05); g.gain.exponentialRampToValueAtTime(G * .8, t + .075);
+      g.gain.exponentialRampToValueAtTime(G * .3, t + .12); g.gain.exponentialRampToValueAtTime(.0001, t + .24);
+      src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(ac.destination);
+      src.start(t, Math.random()); src.stop(t + .28); },
+    // light paper tap as the page settles
+    land() { if (!on()) return; const t = ac.currentTime;
+      nz(t, .03, 'highpass', 3600, null, .7, .022, .002); nz(t + .004, .05, 'bandpass', 1300, null, 1.2, .014, .004); },
+    // the faint lift of a page edge when a turn starts (or it settles back)
+    rustle() { if (!on()) return; const t = ac.currentTime; nz(t, .07, 'highpass', 4200, null, .7, .012, .01); },
     // sticker peel: a sticky crackle that rises as the vinyl lifts off the paper
     peel(dur = .34) { if (!on()) return; const t = ac.currentTime;
       nz(t, dur, 'bandpass', 900, 3200, 1.4, .10, .05);
@@ -450,19 +463,8 @@ const sfx = (() => {
     stick(dur = .5) { if (!on()) return; const t = ac.currentTime;
       nz(t, dur, 'bandpass', 2600, 700, 1, .055, dur * .3);
       nz(t + dur * .85, .07, 'lowpass', 900, null, .7, .06, .01); },
-    // continuous paper rustle while a page is being dragged
-    rustleStart() { if (!on() || this._r) return; const t = ac.currentTime;
-      const s = ac.createBufferSource(); s.buffer = noise; s.loop = true;
-      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .8; f.frequency.value = 1600;
-      const h = ac.createBiquadFilter(); h.type = 'highshelf'; h.frequency.value = 4000; h.gain.value = 6;
-      const g = ac.createGain(); g.gain.value = .0001;
-      s.connect(f); f.connect(h); h.connect(g); g.connect(ac.destination); s.start(t, Math.random());
-      this._r = {s, f, g}; },
-    rustleSet(speed) { const r = this._r; if (!r) return; const t = ac.currentTime, v = Math.min(1, speed);
-      r.g.gain.setTargetAtTime(.0001 + .045 * Math.pow(v, .8), t, .05);
-      r.f.frequency.setTargetAtTime(1100 + 1900 * v, t, .06); },
-    rustleStop() { const r = this._r; if (!r) return; this._r = null; const t = ac.currentTime;
-      r.g.gain.setTargetAtTime(.0001, t, .05); r.s.stop(t + .3); },
+    // (no continuous noise while dragging: keeps page turning quiet)
+    rustleStart() { this.rustle(); }, rustleSet() {}, rustleStop() {},
     tap() { if (!on()) return; tone(880, ac.currentTime, .06, .07, 'triangle'); },
     sparkle() { if (!on()) return; const t = ac.currentTime;   // "ding-dong" cabin chime
       tone(1175, t, .9, .16, 'sine'); tone(2350, t, .4, .03, 'sine'); tone(932, t + .38, 1.1, .16, 'sine'); tone(1864, t + .38, .45, .03, 'sine'); },
@@ -626,6 +628,8 @@ function updateLeaves() {
     el.style.transform = `perspective(2600px) rotateY(${turned ? -180 : 0}deg)`;
     el.style.zIndex = turned ? i + 1 : 2 * n - i;
     const active = (i === p - 1) || (i === p);
+    el.children[0].style.visibility = turned ? 'hidden' : '';
+    el.children[1].style.visibility = turned ? '' : 'hidden';
     el.children[0].style.pointerEvents = active && !turned ? '' : 'none';
     el.children[1].style.pointerEvents = active && turned ? '' : 'none';
     el.querySelectorAll('.shade').forEach(s => s.style.opacity = 0);
@@ -688,7 +692,7 @@ void main(){
   vUV=aUV; vTh=th; vD=d; vZ=z;
 }`;
   const FS = `precision highp float;
-uniform sampler2D uTexA, uTexB; uniform float uTexMirror, uBSame, uR, uMode, uFlip, uShadowA, uAlpha;
+uniform sampler2D uTexA, uTexB; uniform float uTexMirror, uBSame, uR, uMode, uFlip, uShadowA, uAlpha, uPass;
 varying vec2 vUV; varying float vTh, vD, vZ;
 float lum(vec4 c){ return dot(c.rgb/max(c.a,0.001), vec3(.299,.587,.114)); }
 void main(){
@@ -697,12 +701,13 @@ void main(){
   vec4 a = texture2D(uTexA, uvA);
   if(uMode>0.5){ gl_FragColor = vec4(0.0,0.0,0.0, uShadowA*a.a*uAlpha); return; }
   bool front = vTh < 1.5707963;
+  if((uPass < 0.5) != front) discard;
   vec4 b = texture2D(uTexB, uvB);
   float c = cos(vTh); vec4 col; float s;
-  if(front){ col = a; col.rgb *= 1.0 - 0.10*(1.0-lum(b))*b.a;
+  if(front){ col = a;
     s = 0.60 + 0.40*max(c,0.0) + 0.10*pow(max(0.0,cos(vTh-0.5)),14.0);
     if(vD<0.0) s *= 1.0 - 0.18*smoothstep(-1.6*uR-1.0, 0.0, vD);
-  } else { col = b; col.rgb *= 1.0 - 0.10*(1.0-lum(a))*a.a;
+  } else { col = b;
     s = 0.64 + 0.36*max(-c,0.0) + 0.18*pow(max(0.0,cos(vTh-2.4)),10.0);
   }
   if(col.a < 0.01) discard;
@@ -788,8 +793,9 @@ void main(){
         gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.uMode, 1); gl.uniform1f(u.uLift, sh.lift || 0);
         [[.55, .4], [.8, .35], [1.1, .25]].forEach(([k, w]) => { gl.uniform1f(u.uShadowK, k); gl.uniform1f(u.uShadowA, sh.shadowA * w); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0); });
       }
-      gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-      gl.uniform1f(u.uMode, 0); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+      gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.uMode, 0);
+      gl.uniform1f(u.uPass, 0); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);   // paper still facing up
+      gl.uniform1f(u.uPass, 1); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);   // paper folded over, always on top
     }
   }
   return {ok: true, newTex, upload, draw, clear, del: t => gl.deleteTexture(t)};
@@ -1004,6 +1010,8 @@ function renderTurn() {
   el.style.transform = `perspective(2600px) rotateY(${-a}deg)`;
   el.style.zIndex = 1000;
   const s = Math.sin(a * DEG), c = Math.cos(a * DEG);
+  el.children[0].style.visibility = a < 90 ? '' : 'hidden';
+  el.children[1].style.visibility = a >= 90 ? '' : 'hidden';
   el.children[0].querySelector('.shade').style.opacity = a < 90 ? (s * .95).toFixed(3) : 0;
   el.children[1].querySelector('.shade').style.opacity = a >= 90 ? (s * .95).toFixed(3) : 0;
   // cast shadow on the page underneath
