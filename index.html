@@ -342,7 +342,7 @@ body.trayopen #trayTip{opacity:1}
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '4';
+const APP_VERSION = '5';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -436,10 +436,15 @@ const sfx = (() => {
         nz(ti, .007 + Math.random() * .012, 'highpass', f, null, .9, (.05 + Math.random() * .16) * (1 - .55 * i / n), .002);
       }
       nz(t + dur * .92, .05, 'bandpass', 2600, null, 2, .08, .004); },
-    // sticker press-down: a smooth rolling swish, then a soft pat
-    stick() { if (!on()) return; const t = ac.currentTime;
-      nz(t, .24, 'bandpass', 3200, 900, 1.1, .05, .06);
-      tone(190, t + .16, .12, .38, 'sine', 70); nz(t + .16, .05, 'lowpass', 1300, null, .7, .2, .004); },
+    // a few sticky crackle grains, called continuously while a sticker is being peeled
+    crackle(k = .5) { if (!on()) return; const t = ac.currentTime, n = 1 + Math.round(k * 3);
+      for (let i = 0; i < n; i++) nz(t + Math.random() * .03, .006 + Math.random() * .012, 'highpass', 2200 + Math.random() * 4500, null, .9, .04 + Math.random() * .12 * (.4 + k), .002); },
+    // the last bit letting go
+    pop() { if (!on()) return; const t = ac.currentTime; nz(t, .05, 'bandpass', 2800, null, 2.2, .14, .003); tone(520, t, .06, .05, 'triangle', 300); },
+    // smoothing a sticker down: a soft rolling swish over the lay-down time, no thump
+    stick(dur = .5) { if (!on()) return; const t = ac.currentTime;
+      nz(t, dur, 'bandpass', 2600, 700, 1, .055, dur * .3);
+      nz(t + dur * .85, .07, 'lowpass', 900, null, .7, .06, .01); },
     // continuous paper rustle while a page is being dragged
     rustleStart() { if (!on() || this._r) return; const t = ac.currentTime;
       const s = ac.createBufferSource(); s.buffer = noise; s.loop = true;
@@ -661,16 +666,20 @@ function createCurl(canvas) {
   if (!gl) return {ok: false};
   const VS = `precision highp float;
 attribute vec2 aUV;
-uniform vec2 uSize, uA0, uN, uT; uniform vec4 uM; uniform float uR, uMode, uShadowK, uLift;
+uniform vec2 uSize, uA0, uN, uT; uniform vec4 uM; uniform float uR, uMode, uShadowK, uLift, uBend, uZMax;
 varying vec2 vUV; varying float vTh, vD, vZ;
 void main(){
   vec2 p = aUV*uSize; float d = dot(p-uA0,uN); float PI=3.14159265;
   float dd=d, z=0.0, th=0.0;
-  if(d>0.0){ if(d<PI*uR){ th=d/uR; dd=uR*sin(th); z=uR*(1.0-cos(th)); } else { th=PI; dd=-(d-PI*uR); z=2.0*uR; } }
+  if(d>0.0){
+    if(uBend>3.0){ if(d<PI*uR){ th=d/uR; dd=uR*sin(th); z=uR*(1.0-cos(th)); } else { th=PI; dd=-(d-PI*uR); z=2.0*uR; } }
+    else { float arc=uR*uBend; if(d<arc){ th=d/uR; dd=uR*sin(th); z=uR*(1.0-cos(th)); }
+           else { th=uBend; dd=uR*sin(uBend)+(d-arc)*cos(uBend); z=uR*(1.0-cos(uBend))+(d-arc)*sin(uBend); } }
+  }
   vec2 q = p + (dd-d)*uN;
   vec2 o = vec2(uM.x*q.x + uM.z*q.y, uM.y*q.x + uM.w*q.y) + uT;
   if(uMode>0.5) o += (vec2(0.35,0.6)*z + vec2(0.45,1.0)*uLift + vec2(1.0,2.0)) * uShadowK;
-  gl_Position = vec4(o.x/CW*2.0-1.0, 1.0-o.y/CH*2.0, 0.5-0.45*z/(2.0*uR+0.001), 1.0);
+  gl_Position = vec4(o.x/CW*2.0-1.0, 1.0-o.y/CH*2.0, 0.5-0.45*z/uZMax, 1.0);
   vUV=aUV; vTh=th; vD=d; vZ=z;
 }`;
   const FS = `precision highp float;
@@ -682,7 +691,7 @@ void main(){
   vec2 uvB = uBSame>0.5 ? uvA : vec2(1.0-uvA.x, vUV.y);
   vec4 a = texture2D(uTexA, uvA);
   if(uMode>0.5){ gl_FragColor = vec4(0.0,0.0,0.0, uShadowA*a.a*uAlpha); return; }
-  bool front = gl_FrontFacing; if(uFlip>0.5) front = !front;
+  bool front = vTh < 1.5707963;
   vec4 b = texture2D(uTexB, uvB);
   float c = cos(vTh); vec4 col; float s;
   if(front){ col = a; col.rgb *= 1.0 - 0.10*(1.0-lum(b))*b.a;
@@ -767,6 +776,7 @@ void main(){
       gl.uniform4f(u.uM, a, b, c, d); gl.uniform2f(u.uT, sh.T[0], sh.T[1]); gl.uniform1f(u.uR, Math.max(.3, sh.r));
       gl.uniform1f(u.uTexMirror, sh.texMirror ? 1 : 0); gl.uniform1f(u.uBSame, sh.bSame ? 1 : 0);
       gl.uniform1f(u.uFlip, det > 0 ? 1 : 0); gl.uniform1f(u.uAlpha, sh.alpha == null ? 1 : sh.alpha);
+      gl.uniform1f(u.uBend, sh.bend == null ? 10 : sh.bend); gl.uniform1f(u.uZMax, sh.zmax || (2 * Math.max(.3, sh.r) + .001));
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.texA); gl.uniform1i(u.uTexA, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, sh.texB); gl.uniform1i(u.uTexB, 1);
       if (sh.shadowA > 0) {   // soft shadow: a few offset passes
@@ -1261,7 +1271,13 @@ function placeFromTrayDOM(id) {
   sfx.peel(); setTimeout(() => sfx.stick(), 180); save();
 }
 
-/* ----- real peel & stick for stickers (same curl engine as the pages) ----- */
+/* ----- real peel & stick for stickers (same curl engine as the pages) -----
+   peel:    the sticker stays stuck; the edge you grab lifts and folds back as you drag,
+            following your finger. It only comes free once the whole sticker is peeled.
+            Let go early and it rolls back down.
+   carry:   lifted, casting a shadow, swaying a little.
+   stick:   the far edge touches the page first and the sticker smooths down
+            progressively towards the edge you are holding. */
 const stickCv = document.createElement('canvas');
 stickCv.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;display:none';
 dragLayer.append(stickCv);
@@ -1273,7 +1289,7 @@ function stickerTex(st) {
     const a = StickCurl.newTex(); StickCurl.upload(a, im);
     const back = newCanvas(im.naturalWidth, im.naturalHeight), bx = back.getContext('2d');
     bx.drawImage(im, 0, 0); bx.globalCompositeOperation = 'source-in';
-    const g = bx.createLinearGradient(0, 0, back.width, back.height); g.addColorStop(0, '#f6f2ea'); g.addColorStop(1, '#e8e1d4');
+    const g = bx.createLinearGradient(0, 0, back.width, back.height); g.addColorStop(0, '#f6f2ea'); g.addColorStop(1, '#e6dfd2');
     bx.fillStyle = g; bx.fillRect(0, 0, back.width, back.height);
     const b = StickCurl.newTex(); StickCurl.upload(b, back);
     st.gl = {a, b};
@@ -1281,33 +1297,36 @@ function stickerTex(st) {
   return st.gl;
 }
 function canGLStick(st) { const im = stickerImg(st); return StickCurl.ok && im.complete && im.naturalWidth > 0; }
+const easeIO = u => u < 0 ? 0 : u > 1 ? 1 : .5 - .5 * Math.cos(Math.PI * u);
+
 function beginDrag() {
   const g = gest; const st = stickers.get(g.id);
   if (!canGLStick(st)) return beginDragDOM();
   g.mode = 'drag'; deselect();
-  let cx, cy, w, rot = 0;
   if (g.from === 'page') {
     const pl = state.place[g.id]; const fr = faceEls[pl.page].getBoundingClientRect();
-    w = pl.s * fr.width; rot = pl.r; cx = fr.left + pl.x * fr.width; cy = fr.top + pl.y * fr.height; g.origin = {...pl};
+    g.origin = {...pl};
+    startStick(g, st, fr.left + pl.x * fr.width, fr.top + pl.y * fr.height, pl.s * fr.width, pl.r, g.sx, g.sy, 'peel');
   } else {
     const ir = g.el.querySelector('img').getBoundingClientRect();
-    cx = ir.left + ir.width / 2; cy = ir.top + ir.height / 2; w = ir.width;
+    startStick(g, st, ir.left + ir.width / 2, ir.top + ir.height / 2, ir.width, 0, g.sx, g.sy, 'hold');
+    sdrag.wT = defaultS(st) * bookRect().width / 2; sdrag.offX = sdrag.offY = 0;
+    sfx.peel(.22);
   }
-  startStick(g, st, cx, cy, w, rot, g.sx, g.sy, g.from === 'tray');
-  sdrag.wT = g.from === 'tray' ? defaultS(st) * bookRect().width / 2 : w;
-  sfx.peel();
 }
-function startStick(g, st, cx, cy, w, rot, fx, fy, centre) {
+function startStick(g, st, cx, cy, w, rot, fx, fy, phase) {
   g.el.style.visibility = 'hidden';
-  const h = w * st.h / st.w;
-  // peel from the edge nearest the finger (or a corner if grabbed in the middle)
+  const W = w, H = w * st.h / st.w;
   const ox = fx - cx, oy = fy - cy, c = Math.cos(-rot * DEG), s = Math.sin(-rot * DEG);
   let lx = ox * c - oy * s, ly = ox * s + oy * c;
-  if (Math.hypot(lx / w, ly / h) < .18) { lx = w * .35; ly = -h * .35; }
-  const L = Math.hypot(lx, ly);
-  sdrag = {g, st, tex: stickerTex(st), cx, cy, w, wT: w, ar: st.h / st.w, rot, n: {x: lx / L, y: ly / L},
-    offX: centre ? 0 : ox, offY: centre ? 0 : oy, D: 0, DT: 0, lift: 0, liftT: 1, sway: 0, alpha: 1,
-    phase: 'hold', px: fx, py: fy, vx: 0, start: {cx, cy, w, rot}};
+  const G = {x: W / 2 + lx, y: H / 2 + ly};
+  if (Math.hypot(lx / W, ly / H) < .12) { lx = W * .35; ly = -H * .35; }       // grabbed the middle: peel a corner
+  const L = Math.hypot(lx, ly), n0 = {x: lx / L, y: ly / L};
+  const t = Math.abs(n0.x) * W / 2 + Math.abs(n0.y) * H / 2;
+  const C = {x: W / 2 + n0.x * t, y: H / 2 + n0.y * t};                          // the edge point being lifted
+  sdrag = {g, st, tex: stickerTex(st), cx, cy, w, wT: w, ar: st.h / st.w, rot, phase, n0, t, G, C,
+    P: {...C}, V: {x: 0, y: 0}, Pt: {...C}, lift: phase === 'hold' ? 0 : 0, sway: 0, alpha: 1,
+    px: fx, py: fy, vx: 0, offX: ox, offY: oy, start: {cx, cy, w, rot}, lay: 0, peeled: 0, tPhase: 0};
   stickCv.style.display = 'block';
   renderStick(); stickLoop();
 }
@@ -1315,16 +1334,31 @@ function moveDrag(x, y) {
   if (sdrag) { sdrag.px = x; sdrag.py = y; return; }
   moveDragDOM(x, y);
 }
+function toLocal(d, x, y) {   // screen -> the sticker's own (unlifted) coordinates
+  const c = Math.cos(-d.rot * DEG), s = Math.sin(-d.rot * DEG), ox = x - d.cx, oy = y - d.cy;
+  return {x: d.w / 2 + ox * c - oy * s, y: d.w * d.ar / 2 + ox * s + oy * c};
+}
+function stickGeom(d) {
+  const W = d.w, H = d.w * d.ar, size = Math.min(W, H);
+  if (d.phase === 'lay') {                       // smoothing down from the far edge towards the grab edge
+    const u = easeIO(d.lay), s = 2 * d.t * (1 - u);
+    return {A0: {x: d.C.x - d.n0.x * s, y: d.C.y - d.n0.y * s}, n: d.n0, r: Math.max(6, size * .3), bend: .62 * Math.min(1, d.lay * 4), zmax: W + H};
+  }
+  const g = curlGeom(d.C, d.P, clamp(size * .14, 4, 44));
+  return {...g, bend: 10, zmax: 2 * g.r + .001};
+}
 function renderStick() {
-  const d = sdrag, W = d.w, H = d.w * d.ar, sc = 1 + .07 * d.lift, a = (d.rot + d.sway) * DEG;
+  const d = sdrag, W = d.w, H = d.w * d.ar, sc = 1 + .06 * d.lift, a = (d.rot + d.sway) * DEG;
   const M = [Math.cos(a) * sc, Math.sin(a) * sc, -Math.sin(a) * sc, Math.cos(a) * sc];
   const T = [d.cx - (M[0] * W / 2 + M[2] * H / 2), d.cy - (M[1] * W / 2 + M[3] * H / 2)];
-  const t = Math.abs(d.n.x) * W / 2 + Math.abs(d.n.y) * H / 2;
-  const C = {x: W / 2 + d.n.x * t, y: H / 2 + d.n.y * t};
-  const P = {x: C.x - d.n.x * d.D, y: C.y - d.n.y * d.D};
-  const g = curlGeom(C, P, clamp(Math.min(W, H) * .2, 4, 80));
-  StickCurl.draw({cw: innerWidth, ch: innerHeight, sheets: [{texA: d.tex.a, texB: d.tex.b, W, H, A0: g.A0, n: g.n, r: g.r, M, T,
-    texMirror: false, bSame: true, shadowA: .34 * Math.min(1, .2 + d.lift) * d.alpha, lift: 18 * d.lift, quadA: 0, alpha: d.alpha}]});
+  const g = stickGeom(d);
+  StickCurl.draw({cw: innerWidth, ch: innerHeight, sheets: [{texA: d.tex.a, texB: d.tex.b, W, H, A0: g.A0, n: g.n, r: g.r, bend: g.bend, zmax: g.zmax,
+    M, T, texMirror: false, bSame: true, shadowA: .34 * d.alpha, lift: 18 * d.lift, quadA: 0, alpha: d.alpha}]});
+  return g;
+}
+function fullyPeeled(d, g) {   // every corner beyond the curl line = nothing left stuck
+  const W = d.w, H = d.w * d.ar;
+  return [[0, 0], [W, 0], [0, H], [W, H]].every(([x, y]) => (x - g.A0.x) * g.n.x + (y - g.A0.y) * g.n.y > 1);
 }
 function stickLoop() {
   let last = performance.now();
@@ -1332,44 +1366,63 @@ function stickLoop() {
     const d = sdrag; if (!d) return;
     const dt = clamp((now - last) / 1000, .004, .033); last = now;
     const ease = k => 1 - Math.exp(-dt * k);
-    if (d.phase === 'hold' || d.phase === 'fly') {
-      const k = d.w / d.start.w, tx = d.px - d.offX * k, ty = d.py - d.offY * k;
-      const ocx = d.cx;
-      d.cx += (tx - d.cx) * ease(d.phase === 'fly' ? 9 : 32); d.cy += (ty - d.cy) * ease(d.phase === 'fly' ? 9 : 32);
+    if (d.phase === 'peel') {
+      const F = toLocal(d, d.px, d.py);
+      d.Pt = {x: d.C.x + (F.x - d.G.x) * 2, y: d.C.y + (F.y - d.G.y) * 2};
+      const k = ease(30); d.P.x += (d.Pt.x - d.P.x) * k; d.P.y += (d.Pt.y - d.P.y) * k;
+      const D = Math.hypot(d.C.x - d.P.x, d.C.y - d.P.y);
+      if (D > d.peeled + 3) { sfx.crackle(Math.min(1, (D - d.peeled) / 25)); d.peeled = D; }
+      else if (D < d.peeled - 20) d.peeled = D;
+    } else if (d.phase === 'restick') {
+      const ax = 170 * (d.C.x - d.P.x) - 24 * d.V.x, ay = 170 * (d.C.y - d.P.y) - 24 * d.V.y;
+      d.P.x += (d.V.x += ax * dt) * dt; d.P.y += (d.V.y += ay * dt) * dt;
+    } else if (d.phase === 'free') {             // just came off: unfold and lift into the hand
+      d.tPhase += dt / .26; const u = easeIO(d.tPhase);
+      d.P.x = d.Pf.x + (d.C.x - d.Pf.x) * u; d.P.y = d.Pf.y + (d.C.y - d.Pf.y) * u;
+      d.lift = u;
+      d.cx = d.start.cx + (d.px - d.offX - d.start.cx) * u; d.cy = d.start.cy + (d.py - d.offY - d.start.cy) * u;
+      if (d.tPhase >= 1) { d.phase = 'hold'; d.P = {...d.C}; }
+    } else if (d.phase === 'hold' || d.phase === 'fly') {
+      const kk = d.w / d.start.w, tx = d.px - d.offX * kk, ty = d.py - d.offY * kk, ocx = d.cx;
+      const k = ease(d.phase === 'fly' ? 9 : 30);
+      d.cx += (tx - d.cx) * k; d.cy += (ty - d.cy) * k;
       d.vx = d.vx * .8 + ((d.cx - ocx) / dt) * .2;
       d.w += (d.wT - d.w) * ease(10);
       if (d.phase === 'fly') d.rot += (d.rotT - d.rot) * ease(9);
-      const size = Math.max(d.w, d.w * d.ar), speed = Math.min(1, Math.abs(d.vx) / 1400);
-      d.DT = size * (.32 + .16 * speed);                  // flutters a little more when moved fast
+      d.lift += (1 - d.lift) * ease(12);
       d.sway += (clamp(-d.vx * .008, -9, 9) - d.sway) * ease(7);
       if (d.phase === 'hold') trayEl.classList.toggle('droptarget', overTray(d.py));
-      if (d.phase === 'fly' && Math.hypot(tx - d.cx, ty - d.cy) < 3 && Math.abs(d.wT - d.w) < 2) { d.phase = 'drop'; sfx.stick(); }
+      if (d.phase === 'fly' && Math.hypot(tx - d.cx, ty - d.cy) < 3 && Math.abs(d.wT - d.w) < 2) startLay(d);
     } else if (d.phase === 'home') {
       const e = ease(13);
       d.cx += (d.start.cx - d.cx) * e; d.cy += (d.start.cy - d.cy) * e; d.w += (d.start.w - d.w) * e; d.rot += (d.start.rot - d.rot) * e;
-      if (Math.hypot(d.start.cx - d.cx, d.start.cy - d.cy) < 6) { d.DT = 0; d.liftT = 0; }
       d.sway *= 1 - ease(12);
-    } else if (d.phase === 'drop') {
-      d.DT = 0; d.liftT = 0; d.sway *= 1 - ease(14);
+      if (Math.hypot(d.start.cx - d.cx, d.start.cy - d.cy) < 2) { d.cx = d.start.cx; d.cy = d.start.cy; d.w = d.start.w; d.rot = d.start.rot; startLay(d); }
+    } else if (d.phase === 'lay') {
+      d.lay += dt / .55;
+      d.lift = Math.max(0, 1 - d.lay * 3.2); d.sway *= 1 - ease(14);
     } else if (d.phase === 'tray') {
       d.cy += 600 * dt; d.w *= 1 - dt * 3.5; d.alpha = Math.max(0, d.alpha - dt * 4.5);
     }
-    d.D += (d.DT - d.D) * ease(d.phase === 'drop' || d.phase === 'home' ? 8 : 12);
-    d.lift += (d.liftT - d.lift) * ease(d.phase === 'drop' ? 9 : 11);
-    renderStick();
-    const flat = d.D < .8 && d.lift < .03;
-    if ((d.phase === 'drop' && flat) || (d.phase === 'home' && flat && Math.hypot(d.start.cx - d.cx, d.start.cy - d.cy) < 1.5) || (d.phase === 'tray' && d.alpha <= 0)) return finishStick();
+    const g = renderStick();
+    if (d.phase === 'peel' && fullyPeeled(d, g)) { d.phase = 'free'; d.Pf = {...d.P}; d.tPhase = 0; sfx.pop(); }
+    if ((d.phase === 'restick' && Math.hypot(d.C.x - d.P.x, d.C.y - d.P.y) < .6 && Math.hypot(d.V.x, d.V.y) < 20) ||
+        (d.phase === 'lay' && d.lay >= 1) || (d.phase === 'tray' && d.alpha <= 0)) return finishStick();
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
+function startLay(d) {
+  d.phase = 'lay'; d.lay = 0; d.lift = Math.min(d.lift, 1);
+  d.P = {...d.C}; sfx.stick(.55);
+}
 function finishStick() {
   const d = sdrag; sdrag = null;
-  if (d.phase === 'drop') {
+  if (d.page) {
     if (d.oldPage && d.oldPage !== d.page) renderStickers(d.oldPage);
     renderStickers(d.page);
     if (d.g.from === 'tray') renderTray();
-  } else if (d.phase === 'home') {
+  } else if (d.phase !== 'tray') {
     d.g.el.style.visibility = '';
   }
   StickCurl.clear(); stickCv.style.display = 'none';
@@ -1377,13 +1430,16 @@ function finishStick() {
 function endDrag(x, y, g, cancelled) {
   if (!sdrag) return endDragDOM(x, y, g, cancelled);
   const d = sdrag; trayEl.classList.remove('droptarget');
-  if (cancelled) { d.phase = 'home'; sfx.whoosh(); return; }
+  if (d.phase === 'peel' || d.phase === 'restick') {   // let go before it came off: roll back down
+    d.phase = 'restick'; d.V = {x: 0, y: 0}; if (d.peeled > 8) sfx.stick(.3); return;
+  }
+  if (cancelled) { d.phase = 'home'; return; }
   if (overTray(y)) {
     const oldPage = state.place[g.id] && state.place[g.id].page;
     delete state.place[g.id]; d.phase = 'tray';
     if (oldPage) renderStickers(oldPage);
     renderTray(); if (!state.trayOpen) setTray(true);
-    sfx.stick(); save(); return;
+    sfx.whoosh(); save(); return;
   }
   const page = pageAt(x, y);
   if (page) {
@@ -1392,8 +1448,10 @@ function endDrag(x, y, g, cancelled) {
     const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
     const fx = clamp((d.cx - fr.left) / fr.width, .03, .97), fy = clamp((d.cy - fr.top) / fr.height, .03, .97);
     d.cx = fr.left + fx * fr.width; d.cy = fr.top + fy * fr.height;
-    state.place[g.id] = {page, x: fx, y: fy, s: d.w / fr.width, r: d.rot, z, label: g.origin ? g.origin.label : true};
-    d.phase = 'drop'; sfx.stick(); save(); return;
+    state.place[g.id] = {page, x: fx, y: fy, s: d.w / fr.width, r: d.rot + d.sway, z, label: g.origin ? g.origin.label : true};
+    d.rot += d.sway; d.sway = 0;
+    if (d.phase === 'free') { d.phase = 'hold'; }
+    startLay(d); save(); return;
   }
   d.phase = 'home'; sfx.whoosh();
 }
@@ -1406,11 +1464,10 @@ function placeFromTray(id) {
   const card = trayList.querySelector(`[data-sid="${id}"]`);
   if (!card || !canGLStick(st)) { state.place[id] = pl; renderStickers(page); renderTray(); sfx.stick(); save(); return; }
   const ir = card.querySelector('img').getBoundingClientRect(), fr = faceEls[page].getBoundingClientRect();
-  const g = {id, el: card, from: 'tray'};
-  startStick(g, st, ir.left + ir.width / 2, ir.top + ir.height / 2, ir.width, 0, ir.left + ir.width * .8, ir.top, true);
-  Object.assign(sdrag, {phase: 'fly', px: fr.left + pl.x * fr.width, py: fr.top + pl.y * fr.height, wT: pl.s * fr.width, rotT: pl.r, page});
+  startStick({id, el: card, from: 'tray'}, st, ir.left + ir.width / 2, ir.top + ir.height / 2, ir.width, 0, ir.left + ir.width * .85, ir.top + ir.height * .15, 'fly');
+  Object.assign(sdrag, {offX: 0, offY: 0, px: fr.left + pl.x * fr.width, py: fr.top + pl.y * fr.height, wT: pl.s * fr.width, rotT: pl.r, page});
   state.place[id] = pl; save();
-  sfx.peel();
+  sfx.peel(.22);
 }
 
 /* ----- pinch / rotate / handle ----- */
