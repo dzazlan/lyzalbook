@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sticker Book">
+<meta name="theme-color" content="#4e3423">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Lyzal's Sticker Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pw:480px; --ph:640px; --topH:64px; --trayC:66px; --trayO:206px;
+  --ink:#4a3526; --cream:#f8f0de; --kraft:#e7d2ad;
+  --noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .10 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{
+  font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255,210,140,.20), transparent 62%),
+    repeating-linear-gradient(91deg, rgba(0,0,0,.05) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(89deg, rgba(255,255,255,.035) 0 1px, transparent 1px 27px),
+    linear-gradient(180deg,#6d4a32,#4b3121);
+}
+img{-webkit-user-drag:none;-webkit-touch-callout:none;pointer-events:none}
+input,textarea{-webkit-user-select:text;user-select:text;touch-action:manipulation}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+
+/* ---------- top bar ---------- */
+#topbar{position:fixed;top:0;left:0;right:0;height:var(--topH);display:flex;align-items:center;justify-content:space-between;
+  padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));z-index:60}
+.brand{font-family:'Caveat',cursive;font-weight:700;font-size:32px;color:#fbe7c8;text-shadow:0 2px 0 rgba(0,0,0,.3);white-space:nowrap}
+.brand span{color:#ffcf5c}
+.tb{display:flex;gap:10px}
+.tbtn{height:44px;min-width:44px;border-radius:22px;border:none;background:rgba(255,245,228,.94);color:var(--ink);
+  font-weight:600;font-size:16px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.tbtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.tbtn.primary{background:#ffcf5c}
+.tbtn.round{padding:0;width:44px;font-size:20px}
+
+/* ---------- stage & book ---------- */
+#stage{position:fixed;left:0;right:0;top:var(--topH);bottom:var(--trayC)}
+#bookWrap{position:absolute;left:50%;top:50%;width:calc(var(--pw)*2);height:var(--ph);
+  transform:translate(-50%,-50%);transition:transform .38s cubic-bezier(.3,.7,.25,1)}
+#book{position:absolute;inset:0;transition:transform .5s cubic-bezier(.3,.7,.25,1)}
+#book.noanim{transition:none}
+.leaf{position:absolute;left:var(--pw);top:0;width:var(--pw);height:100%;transform-origin:0 50%;
+  -webkit-transform-style:preserve-3d;transform-style:preserve-3d;will-change:transform}
+.face{position:absolute;inset:0;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;
+  box-shadow:0 12px 26px rgba(20,10,0,.38)}
+.face.front{border-radius:0 10px 10px 0}
+.face.back{transform:rotateY(180deg);border-radius:10px 0 0 10px}
+.paper{position:absolute;inset:0}
+.paper.cream{background:var(--noise),#f8f0de}
+.paper.kraft{background:var(--noise),#e8d3ae}
+.paper.dots::before,.paper.lines::before,.paper.grid::before{content:"";position:absolute;inset:6% 7%}
+.paper.dots::before{background:radial-gradient(rgba(120,90,60,.22) 1.1px, transparent 1.6px) 0 0/calc(var(--pw)*.05) calc(var(--pw)*.05)}
+.paper.lines::before{background:repeating-linear-gradient(180deg, transparent 0 calc(var(--pw)*.06 - 1px), rgba(100,135,170,.2) calc(var(--pw)*.06 - 1px) calc(var(--pw)*.06))}
+.paper.grid::before{background:
+  linear-gradient(rgba(100,135,170,.13) 1px, transparent 1px) 0 0/calc(var(--pw)*.055) calc(var(--pw)*.055),
+  linear-gradient(90deg, rgba(100,135,170,.13) 1px, transparent 1px) 0 0/calc(var(--pw)*.055) calc(var(--pw)*.055)}
+.gutter{position:absolute;top:0;bottom:0;width:18%;pointer-events:none}
+.front .gutter{left:0;background:linear-gradient(90deg, rgba(70,45,20,.32), rgba(70,45,20,.10) 30%, transparent)}
+.back .gutter{right:0;background:linear-gradient(270deg, rgba(70,45,20,.32), rgba(70,45,20,.10) 30%, transparent)}
+.edge{position:absolute;top:0;bottom:0;width:5%;pointer-events:none}
+.front .edge{right:0;background:linear-gradient(270deg, rgba(70,45,20,.12), transparent)}
+.back .edge{left:0;background:linear-gradient(90deg, rgba(70,45,20,.12), transparent)}
+.shade{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:5}
+.front .shade{background:linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(40,25,10,.18) 45%, rgba(255,250,240,.28) 74%, rgba(40,25,10,.30) 100%)}
+.back .shade{background:linear-gradient(270deg, rgba(0,0,0,0) 0%, rgba(40,25,10,.18) 45%, rgba(255,250,240,.28) 74%, rgba(40,25,10,.30) 100%)}
+#cast{position:absolute;top:0;height:100%;pointer-events:none;opacity:0;z-index:999}
+.stack{position:absolute;top:1.5%;height:97%;pointer-events:none;border-radius:3px;
+  background:repeating-linear-gradient(90deg,#efe4cc 0 1px,#cdbb98 1px 2px);box-shadow:0 10px 20px rgba(0,0,0,.3)}
+#stackL{right:100%}
+#stackR{left:100%}
+
+/* washi + doodles + numbers */
+.washi{position:absolute;width:34%;height:calc(var(--pw)*.075);opacity:.86;box-shadow:0 1px 2px rgba(0,0,0,.12);
+  clip-path:polygon(0 8%,3% 0,6% 10%,9% 0,100% 0,97% 12%,100% 25%,97% 38%,100% 50%,97% 63%,100% 76%,97% 88%,100% 100%,94% 92%,91% 100%,0 100%,3% 88%,0 76%,3% 63%,0 50%,3% 38%,0 25%,3% 12%)}
+.washi.tl{top:2.5%;left:-6%;transform:rotate(-36deg)}
+.washi.tr{top:2.5%;right:-6%;transform:rotate(36deg)}
+.washi.bl{bottom:2.5%;left:-6%;transform:rotate(36deg)}
+.washi.br{bottom:2.5%;right:-6%;transform:rotate(-36deg)}
+.doodle{position:absolute;width:13%;opacity:.55}
+.doodle svg{width:100%;height:auto;display:block}
+.pnum{position:absolute;bottom:2.6%;font-family:'Caveat',cursive;font-size:calc(var(--pw)*.05);color:#9a7b5b}
+.front .pnum{right:6%} .back .pnum{left:6%}
+
+/* covers */
+.paper.cover{background:
+  radial-gradient(ellipse at 28% 18%, rgba(255,235,200,.16), transparent 52%),
+  radial-gradient(ellipse at 80% 95%, rgba(0,0,0,.25), transparent 55%),
+  var(--noise), linear-gradient(135deg,#8c5735,#6d4126 58%,#58321c)}
+.stitch{position:absolute;inset:3.2%;border:2px dashed rgba(255,226,182,.55);border-radius:12px}
+.band{position:absolute;right:10%;top:0;bottom:0;width:4.2%;background:linear-gradient(90deg,#2a1a10,#463022 45%,#22140c);box-shadow:-2px 0 4px rgba(0,0,0,.3), 2px 0 4px rgba(0,0,0,.3)}
+.coverlabel{position:absolute;left:12%;right:20%;top:21%;padding:7% 5% 6%;border-radius:8px;text-align:center;
+  background:var(--noise),#f8efdc;box-shadow:0 3px 0 rgba(0,0,0,.12),0 8px 18px rgba(0,0,0,.35);transform:rotate(-2.5deg)}
+.coverlabel h1{font-family:'Caveat',cursive;font-weight:700;font-size:calc(var(--pw)*.17);margin:0;line-height:.85;color:#8a3f22}
+.coverlabel h2{font-weight:600;font-size:calc(var(--pw)*.062);margin:3% 0 0;letter-spacing:.08em;color:#4a3526}
+.coverlabel .washi{width:40%;top:-5%;left:30%;transform:rotate(-4deg)}
+.covercount{position:absolute;left:10%;right:18%;bottom:13%;text-align:center;font-family:'Caveat',cursive;font-size:calc(var(--pw)*.065);color:#fbe3bd}
+.coverhint{position:absolute;left:10%;right:18%;bottom:6.5%;text-align:center;font-size:calc(var(--pw)*.034);color:rgba(255,232,196,.75);animation:hint 1.6s ease-in-out infinite}
+@keyframes hint{50%{transform:translateX(-6px);opacity:.45}}
+.cstar{position:absolute;width:11%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+.nameplate{position:absolute;left:14%;right:14%;top:30%;padding:7% 6%;background:var(--noise),#fbf5e6;border-radius:6px;
+  box-shadow:0 6px 14px rgba(0,0,0,.18);transform:rotate(1.5deg);text-align:center}
+.nameplate p{margin:0;font-size:calc(var(--pw)*.04);color:#8a6d50}
+.nameplate b{display:block;font-family:'Caveat',cursive;font-size:calc(var(--pw)*.14);color:#8a3f22;line-height:1;margin-top:4%;
+  border-bottom:2px dotted #c9b28f;padding-bottom:3%}
+.endnote{position:absolute;left:12%;right:12%;top:36%;text-align:center}
+.endnote p{font-family:'Caveat',cursive;font-size:calc(var(--pw)*.075);margin:0 0 6%;color:#6b4c34}
+.addpages{border:none;background:#ffcf5c;color:var(--ink);font-weight:600;font-size:calc(var(--pw)*.038);padding:3.5% 7%;border-radius:999px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.backmark{position:absolute;left:0;right:0;bottom:9%;text-align:center;font-family:'Caveat',cursive;font-size:calc(var(--pw)*.05);color:rgba(255,226,182,.6)}
+
+/* stickers on pages */
+.stickers{position:absolute;inset:0;z-index:3}
+.sticker{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--k,1));touch-action:none}
+.sticker .art{position:relative}
+.sticker img{display:block;width:100%;filter:drop-shadow(0 1.5px 1.5px rgba(60,35,15,.38)) drop-shadow(0 5px 7px rgba(60,35,15,.2))}
+.sheen{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(125deg, rgba(255,255,255,0) 28%, rgba(255,255,255,.38) 42%, rgba(255,255,255,0) 56%);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%}
+.sticker .label{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;text-align:center;white-space:nowrap;
+  font-family:'Caveat',cursive;font-weight:700;font-size:calc(var(--pw)*.045);line-height:.95;color:#5a3f2c;pointer-events:none}
+.sticker .label small{display:block;font-weight:500;font-size:.68em;opacity:.7}
+.sticker.selected .art{outline:2.5px dashed rgba(224,110,80,.95);outline-offset:7px;border-radius:10px}
+.sticker.stuck{animation:stick .45s cubic-bezier(.3,.8,.3,1)}
+@keyframes stick{0%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.14)}45%{transform:translate(-50%,-50%) rotate(var(--r)) scale(.94)}75%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1.03)}100%{transform:translate(-50%,-50%) rotate(var(--r)) scale(1)}}
+.sticker.stuck img{animation:stickshadow .45s ease-out}
+@keyframes stickshadow{0%{filter:drop-shadow(0 16px 14px rgba(40,20,5,.35))}100%{}}
+
+/* floating (peeled) sticker */
+#dragLayer{position:fixed;inset:0;pointer-events:none;z-index:80}
+.floating{position:fixed;left:0;top:0;will-change:transform;transition:width .25s ease}
+.floating .peel{transition:transform .22s cubic-bezier(.3,.8,.3,1)}
+.floating img{display:block;width:100%;filter:drop-shadow(0 14px 14px rgba(30,15,5,.38)) drop-shadow(0 3px 3px rgba(30,15,5,.25))}
+.floating.home{transition:transform .32s cubic-bezier(.3,.8,.3,1),opacity .3s,width .3s}
+
+/* selection UI */
+#selLayer{position:fixed;inset:0;pointer-events:none;z-index:70;display:none}
+#selLayer.on{display:block}
+.handle{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#fff;border:3px solid #e07a5f;
+  box-shadow:0 3px 8px rgba(0,0,0,.3);pointer-events:auto;display:flex;align-items:center;justify-content:center;font-size:20px;color:#e07a5f;touch-action:none}
+.menu{position:absolute;display:flex;gap:4px;padding:6px;background:rgba(255,248,236,.97);border-radius:16px;box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:auto;transform:translateX(-50%)}
+.menu button{border:none;background:transparent;border-radius:11px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;font-weight:500;color:var(--ink);min-width:56px}
+.menu button span{font-size:20px;line-height:1.1}
+.menu button:active{background:#f1dfc3}
+
+/* arrows */
+.arrow{position:absolute;top:50%;width:52px;height:52px;margin-top:-26px;border-radius:50%;border:none;background:rgba(255,245,228,.9);
+  box-shadow:0 3px 0 rgba(0,0,0,.28);font-size:26px;color:var(--ink);display:flex;align-items:center;justify-content:center;transition:opacity .25s}
+.arrow:disabled{opacity:0;pointer-events:none}
+#prevBtn{right:calc(100% + 18px)} #nextBtn{left:calc(100% + 18px)}
+
+/* ---------- tray ---------- */
+#tray{position:fixed;left:0;right:0;bottom:0;height:var(--trayC);z-index:50;transition:height .38s cubic-bezier(.3,.7,.25,1);
+  background:linear-gradient(rgba(100,140,180,.10) 1px, transparent 1px) 0 0/22px 22px,linear-gradient(90deg, rgba(100,140,180,.10) 1px, transparent 1px) 0 0/22px 22px,#f3eee4;
+  border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.35);padding-bottom:env(safe-area-inset-bottom)}
+body.trayopen #tray{height:var(--trayO)}
+#trayHead{height:var(--trayC);display:flex;align-items:center;justify-content:space-between;padding:0 max(20px,env(safe-area-inset-left))}
+#trayToggle{border:none;background:none;font-weight:600;font-size:18px;color:var(--ink);display:flex;align-items:center;gap:10px;height:50px;padding:0 6px}
+#trayToggle .chev{display:inline-block;transition:transform .3s;font-size:14px}
+body.trayopen #trayToggle .chev{transform:rotate(180deg)}
+.count{background:#e07a5f;color:#fff;border-radius:999px;padding:1px 10px;font-size:15px}
+#trayList{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;padding:4px 22px 22px;height:calc(var(--trayO) - var(--trayC));
+  touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none;align-items:flex-start}
+#trayList::-webkit-scrollbar{display:none}
+.tcard,.tadd{flex:0 0 auto;width:118px;height:112px;border-radius:18px;position:relative;touch-action:pan-x}
+.tcard{border:2px dashed rgba(120,100,80,.25);display:flex;align-items:center;justify-content:center;padding:10px}
+.tcard img{max-width:100%;max-height:100%;filter:drop-shadow(0 2px 2px rgba(60,35,15,.3))}
+.tcard .tname{position:absolute;left:0;right:0;bottom:-22px;text-align:center;font-family:'Caveat',cursive;font-weight:700;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard.new{animation:popin .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes popin{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.tadd{border:2.5px dashed #e0a24f;background:#fff7e3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:600;color:#a0682a;font-size:15px}
+.tadd b{font-size:34px;line-height:1}
+.trayempty{align-self:center;font-family:'Caveat',cursive;font-size:24px;color:#8a7055;padding-left:8px;white-space:nowrap}
+#tray.droptarget{box-shadow:0 -8px 24px rgba(0,0,0,.35), inset 0 0 0 4px #e07a5f}
+
+/* ---------- modal ---------- */
+#modal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;background:rgba(30,18,10,.55);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#modal.on{display:flex}
+.sheet{background:var(--noise),#fbf4e6;border-radius:26px;padding:22px 26px 24px;box-shadow:0 20px 60px rgba(0,0,0,.45);
+  max-width:min(860px,94vw);max-height:94vh;overflow:auto;animation:sheetin .3s cubic-bezier(.3,1.3,.5,1);touch-action:pan-y}
+@keyframes sheetin{from{transform:scale(.9) translateY(20px);opacity:0}}
+.sheet h2{margin:0 0 14px;font-family:'Caveat',cursive;font-weight:700;font-size:38px;color:#7a3e22;line-height:1}
+.row{display:flex;gap:12px;justify-content:flex-end;align-items:center;margin-top:16px;flex-wrap:wrap}
+.btn{height:50px;border:none;border-radius:25px;padding:0 22px;font-size:17px;font-weight:600;background:#efe2cb;color:var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+.btn.primary{background:#ffcf5c}
+.btn.danger{background:#e07a5f;color:#fff}
+.btn.ghost{background:transparent;box-shadow:none;color:#8a6d50}
+.picker{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:min(560px,80vw);height:300px;
+  border:3px dashed #d9b98a;border-radius:22px;background:#fffaf0;color:#8a6d50;font-size:18px;text-align:center}
+.picker b{font-size:60px}
+.picker small{font-size:14px;opacity:.8;max-width:80%}
+.proc{display:flex;flex-direction:column;align-items:center;gap:16px;width:min(560px,80vw)}
+.procimg{position:relative;width:260px;height:260px;border-radius:20px;overflow:hidden;background:#eee}
+.procimg canvas{width:100%;height:100%;object-fit:cover;display:block}
+.procimg .scan{position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(255,207,92,.55) 50%,transparent 60%);background-size:100% 220%;animation:scan 1.4s linear infinite}
+@keyframes scan{from{background-position:0 120%}to{background-position:0 -120%}}
+.scissors{font-size:40px;animation:snip .5s ease-in-out infinite alternate}
+@keyframes snip{to{transform:rotate(-18deg)}}
+.bar{width:100%;height:12px;border-radius:6px;background:#efe2cb;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffcf5c,#e07a5f);transition:width .2s}
+.ptext{font-size:17px;color:#7a5c40;text-align:center}
+.checker{background:repeating-conic-gradient(#e9e2d6 0 25%, #fbf7ef 0 50%) 0 0/22px 22px}
+.edwrap{display:flex;align-items:center;justify-content:center;border-radius:16px;overflow:hidden}
+#edCanvas{display:block;touch-action:none;cursor:crosshair}
+.tools{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.tool{height:46px;border:none;border-radius:23px;padding:0 16px;font-size:16px;font-weight:600;background:#efe2cb;color:var(--ink)}
+.tool.on{background:#7a3e22;color:#fff}
+.tools input[type=range]{width:150px;accent-color:#e07a5f}
+.note{background:#fff1d6;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px;color:#7a5c40}
+.finish{display:flex;gap:24px;align-items:center}
+.finprev{width:300px;height:300px;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:18px;background:var(--noise),#f8f0de}
+.finprev img{max-width:100%;max-height:100%;filter:drop-shadow(0 3px 3px rgba(60,35,15,.35)) drop-shadow(0 8px 10px rgba(60,35,15,.2))}
+.fin-side{display:flex;flex-direction:column;gap:12px;min-width:260px}
+.fin-side label{font-size:14px;color:#8a6d50;font-weight:500}
+.fin-side input[type=text]{height:52px;border-radius:14px;border:2px solid #e3cfae;background:#fff;padding:0 14px;font:600 22px 'Caveat',cursive;color:var(--ink);width:100%}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:42px;border:none;border-radius:12px;background:#efe2cb;font-weight:600;color:var(--ink)}
+.seg button.on{background:#7a3e22;color:#fff}
+.date{font-family:'Caveat',cursive;font-size:22px;color:#7a5c40}
+.expprev{width:300px;height:300px;margin:0 auto;border-radius:18px;display:flex;align-items:center;justify-content:center;padding:16px}
+.expprev img{max-width:100%;max-height:100%}
+.hint{font-size:14px;color:#8a6d50;text-align:center;margin:12px 0 0}
+.msg{font-size:17px;margin:0 0 6px;max-width:420px}
+
+/* toast */
+#toast{position:fixed;left:50%;top:calc(var(--topH) + 10px);transform:translate(-50%,-30px);opacity:0;z-index:120;background:#fff8ea;color:var(--ink);
+  padding:10px 20px;border-radius:999px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.3);transition:.3s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* rotate notice */
+#rotate{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  background:#4b3121;color:#fbe7c8;text-align:center;font-size:22px}
+#rotate b{font-size:80px;animation:rot 2s ease-in-out infinite}
+@keyframes rot{50%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:1100px){#rotate{display:flex}}
+.sparkle{position:fixed;pointer-events:none;z-index:90;font-size:22px;animation:spark .8s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.3) rotate(160deg);opacity:0}}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div class="brand">Lyzal's <span>Sticker Book</span></div>
+  <div class="tb">
+    <button class="tbtn" id="addPagesBtn" title="Add pages">📄 Add pages</button>
+    <button class="tbtn round" id="soundBtn" title="Sound">🔊</button>
+    <button class="tbtn primary" id="newBtn">✂️ New sticker</button>
+  </div>
+</div>
+
+<div id="stage">
+  <div id="bookWrap">
+    <div id="book">
+      <div class="stack" id="stackL"></div>
+      <div class="stack" id="stackR"></div>
+      <div id="leaves"></div>
+      <div id="cast"></div>
+    </div>
+    <button class="arrow" id="prevBtn" aria-label="Previous page">‹</button>
+    <button class="arrow" id="nextBtn" aria-label="Next page">›</button>
+  </div>
+</div>
+
+<div id="tray">
+  <div id="trayHead">
+    <button id="trayToggle"><span>🗂️ My stickers</span><span class="count" id="trayCount">0</span><span class="chev">▲</span></button>
+    <div style="font-size:14px;color:#8a7055" id="trayTip">Drag a sticker onto a page</div>
+  </div>
+  <div id="trayList"></div>
+</div>
+
+<div id="dragLayer"></div>
+<div id="selLayer">
+  <div class="menu" id="selMenu">
+    <button data-act="export"><span>📤</span>Save</button>
+    <button data-act="rename"><span>✏️</span>Name</button>
+    <button data-act="label"><span>🏷️</span>Label</button>
+    <button data-act="tray"><span>↩️</span>To tray</button>
+    <button data-act="delete"><span>🗑️</span>Delete</button>
+  </div>
+  <div class="handle" id="selHandle">⟲</div>
+</div>
+<div id="modal"></div>
+<div id="toast"></div>
+<div id="rotate"><b>📱</b>Turn the iPad sideways<br>to open the sticker book</div>
+<input type="file" id="fileIn" accept="image/*" hidden>
+
+<script>
+'use strict';
+/* =========================================================
+   Lyzal's Sticker Book
+   ========================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DEG = Math.PI / 180;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtDate = t => new Date(t).toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+const book = $('#book'), bookWrap = $('#bookWrap'), leavesEl = $('#leaves'), cast = $('#cast');
+const dragLayer = $('#dragLayer'), selLayer = $('#selLayer'), trayEl = $('#tray'), trayList = $('#trayList');
+
+/* ---------------- storage (IndexedDB) ---------------- */
+const DB = {
+  db: null,
+  open() {
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('lyzal-sticker-book', 1);
+      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('stickers', {keyPath: 'id'}); d.createObjectStore('kv'); };
+      r.onsuccess = () => { this.db = r.result; res(); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  req(store, mode, fn) {
+    return new Promise((res, rej) => {
+      if (!this.db) return res(null);
+      const t = this.db.transaction(store, mode); const q = fn(t.objectStore(store));
+      t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+    });
+  },
+  all() { return this.req('stickers', 'readonly', s => s.getAll()); },
+  put(o) { return this.req('stickers', 'readwrite', s => s.put(o)); },
+  del(id) { return this.req('stickers', 'readwrite', s => s.delete(id)); },
+  get(k) { return this.req('kv', 'readonly', s => s.get(k)); },
+  set(k, v) { return this.req('kv', 'readwrite', s => s.put(v, k)); }
+};
+
+/* ---------------- state ---------------- */
+function defaultLeaves() {
+  const L = [{f: 'cover', b: 'inside'}];
+  for (let i = 1; i <= 14; i += 2) L.push({f: 'p' + i, b: 'p' + (i + 1)});
+  L.push({f: 'endpaper', b: 'back'});
+  return L;
+}
+let state = {leaves: defaultLeaves(), place: {}, p: 0, muted: false, nextNum: 15, trayOpen: true};
+const stickers = new Map();   // id -> {id,name,created,w,h,stickerBlob,cutBlob,url}
+let saveTimer = null;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => DB.set('book', state).catch(() => {}), 250); }
+const N = () => state.leaves.length;
+
+/* ---------------- sounds (Web Audio, no files) ---------------- */
+const sfx = (() => {
+  let ac = null, noise = null;
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const len = ac.sampleRate * 2; noise = ac.createBuffer(1, len, ac.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } catch (e) { ac = null; }
+  }
+  const on = () => ac && !state.muted;
+  function nz(t, dur, type, f0, f1, q, peak, attack = .02) {
+    const s = ac.createBufferSource(); s.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(ac.destination);
+    s.start(t, Math.random() * 1.2); s.stop(t + dur + .05);
+    return g;
+  }
+  function tone(freq, t, dur, vol, type = 'sine', f1) {
+    const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ac.createGain(); g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + .05);
+  }
+  return {
+    init,
+    flip() { if (!on()) return; const t = ac.currentTime;
+      nz(t, .42, 'bandpass', 700, 2600, .9, .32, .07); nz(t + .05, .3, 'highpass', 3000, null, .5, .06, .05); },
+    land() { if (!on()) return; const t = ac.currentTime; nz(t, .14, 'lowpass', 500, 200, .7, .35, .008); },
+    rustle() { if (!on()) return; const t = ac.currentTime; nz(t, .18, 'bandpass', 1800, 3500, 1.2, .07, .03); },
+    peel() { if (!on()) return; const t = ac.currentTime;
+      const g = nz(t, .32, 'bandpass', 1600, 6500, 2.2, .26, .02);
+      for (let i = 1; i < 18; i++) g.gain.setValueAtTime(.05 + Math.random() * .22 * (1 - i / 18), t + i * .016);
+      g.gain.exponentialRampToValueAtTime(.0001, t + .32); },
+    stick() { if (!on()) return; const t = ac.currentTime;
+      tone(210, t, .11, .45, 'sine', 70); nz(t, .05, 'lowpass', 1400, null, .7, .25, .004); },
+    tap() { if (!on()) return; tone(880, ac.currentTime, .06, .07, 'triangle'); },
+    sparkle() { if (!on()) return; const t = ac.currentTime;
+      [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, t + i * .07, .25, .09, 'triangle')); },
+    whoosh() { if (!on()) return; nz(ac.currentTime, .3, 'bandpass', 400, 1400, 1, .12, .1); }
+  };
+})();
+
+/* ---------------- deterministic page decoration ---------------- */
+function rng(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+}
+const WASHI = [
+  'repeating-linear-gradient(45deg,#f2a7a0 0 7px,#f8d0c9 7px 14px)',
+  'radial-gradient(#fff 22%,transparent 25%) 0 0/11px 11px,#8fc1b5',
+  'repeating-linear-gradient(90deg,#f4cf62 0 9px,#f9e4a6 9px 18px)',
+  'repeating-linear-gradient(-45deg,#9db4d8 0 6px,#c7d6ec 6px 12px)',
+  'radial-gradient(#e07a5f 20%,transparent 23%) 0 0/13px 13px,#f6e3cb',
+  'repeating-linear-gradient(0deg,#b9d7a8 0 5px,#dcebd0 5px 10px)',
+  'linear-gradient(90deg,#c9b3e6,#e8dcf6)'
+];
+const DOODLES = {
+  star: '<svg viewBox="0 0 40 40"><path d="M20 4l4.6 10.2 11 1.1-8.3 7.4 2.4 10.9L20 28l-9.7 5.6 2.4-10.9-8.3-7.4 11-1.1z" fill="none" stroke="#b08d6a" stroke-width="2" stroke-linejoin="round"/></svg>',
+  heart: '<svg viewBox="0 0 40 40"><path d="M20 34S5 25 5 14.5C5 9 9 6 13 6c3.2 0 5.6 1.8 7 4.4C21.4 7.8 23.8 6 27 6c4 0 8 3 8 8.5C35 25 20 34 20 34z" fill="none" stroke="#d48a7c" stroke-width="2"/></svg>',
+  flower: '<svg viewBox="0 0 40 40"><g fill="none" stroke="#b08d6a" stroke-width="2"><circle cx="20" cy="20" r="4"/><ellipse cx="20" cy="9" rx="4.5" ry="6"/><ellipse cx="20" cy="31" rx="4.5" ry="6"/><ellipse cx="9" cy="20" rx="6" ry="4.5"/><ellipse cx="31" cy="20" rx="6" ry="4.5"/></g></svg>',
+  palm: '<svg viewBox="0 0 40 40"><g fill="none" stroke="#8aa57c" stroke-width="2" stroke-linecap="round"><path d="M20 36c1-9 0-16-2-22"/><path d="M18 14c-4-5-10-6-14-3M18 14c-1-6 2-10 7-11M18 14c5-3 11-2 15 2M18 14c-6 0-10 4-11 9M18 14c5 1 9 5 9 10"/></g><path d="M6 37h28" stroke="#c9ad85" stroke-width="2" stroke-linecap="round"/></svg>',
+  sun: '<svg viewBox="0 0 40 40"><g fill="none" stroke="#e0a24f" stroke-width="2" stroke-linecap="round"><circle cx="20" cy="20" r="7"/><path d="M20 4v5M20 31v5M4 20h5M31 20h5M8.7 8.7l3.5 3.5M27.8 27.8l3.5 3.5M8.7 31.3l3.5-3.5M27.8 12.2l3.5-3.5"/></g></svg>',
+  swirl: '<svg viewBox="0 0 40 40"><path d="M20 20c0-2 3-2 3 0 0 4-6 4-6 0 0-6 9-6 9 0 0 8-12 8-12 0 0-10 15-10 15 0" fill="none" stroke="#9db4d8" stroke-width="2" stroke-linecap="round"/></svg>',
+  wave: '<svg viewBox="0 0 40 40"><path d="M3 22c4-5 7-5 11 0s7 5 11 0 7-5 12 0M3 30c4-5 7-5 11 0s7 5 11 0 7-5 12 0" fill="none" stroke="#7fb3c9" stroke-width="2" stroke-linecap="round"/></svg>'
+};
+const STAR_SVG = c => `<svg viewBox="0 0 40 40"><path d="M20 3l5 10.6 11.6 1.3-8.7 7.8 2.5 11.4L20 28.2 9.6 34.1l2.5-11.4L3.4 14.9 15 13.6z" fill="${c}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`;
+
+function pageNumber(id) { return id.startsWith('p') ? +id.slice(1) : null; }
+function decorHTML(id, side) {
+  if (id === 'cover') return `<div class="paper cover"><div class="stitch"></div><div class="band"></div>
+      <div class="coverlabel"><div class="washi" style="background:${WASHI[0]}"></div><h1>Lyzal's</h1><h2>STICKER BOOK</h2></div>
+      <div class="cstar" style="left:9%;top:9%;transform:rotate(-14deg)">${STAR_SVG('#ffcf5c')}</div>
+      <div class="cstar" style="left:62%;top:60%;width:8%;transform:rotate(12deg)">${STAR_SVG('#8fc1b5')}</div>
+      <div class="cstar" style="left:16%;top:62%;width:7%;transform:rotate(20deg)">${STAR_SVG('#f2a7a0')}</div>
+      <div class="covercount"></div><div class="coverhint">swipe to open ‹‹</div></div>`;
+  if (id === 'back') return `<div class="paper cover"><div class="stitch"></div><div class="backmark">made with love for Lyzal ♥</div></div>`;
+  let html = '';
+  const r = rng(id + 'decor');
+  if (id === 'inside') {
+    html = `<div class="paper kraft"></div><div class="washi tl" style="background:${WASHI[1]}"></div><div class="washi br" style="background:${WASHI[2]}"></div>
+      <div class="nameplate"><p>This sticker book belongs to</p><b>Lyzal</b></div>`;
+  } else if (id === 'endpaper') {
+    html = `<div class="paper kraft"></div><div class="washi tr" style="background:${WASHI[4]}"></div>
+      <div class="endnote"><p>Need more room?</p><button class="addpages" data-addpages>➕ Add 2 more pages</button></div>`;
+  } else {
+    const n = pageNumber(id) || 0;
+    const kind = n % 3 === 0 ? 'kraft' : 'cream';
+    const pat = ['', 'dots', 'lines', 'grid', '', 'dots'][Math.floor(r() * 6)];
+    html = `<div class="paper ${kind} ${pat}"></div>`;
+    const corners = ['tl', 'tr', 'bl', 'br'].sort(() => r() - .5);
+    const nw = r() < .55 ? 1 : 2;
+    for (let i = 0; i < nw; i++) html += `<div class="washi ${corners[i]}" style="background:${WASHI[Math.floor(r() * WASHI.length)]}"></div>`;
+    const dk = Object.keys(DOODLES); const d = dk[Math.floor(r() * dk.length)];
+    const c = corners[nw];
+    const pos = {tl: 'top:6%;left:7%', tr: 'top:6%;right:7%', bl: 'bottom:8%;left:8%', br: 'bottom:8%;right:8%'}[c];
+    html += `<div class="doodle" style="${pos};transform:rotate(${(r() * 40 - 20).toFixed(0)}deg)">${DOODLES[d]}</div>`;
+    if (n) html += `<div class="pnum">${n}</div>`;
+  }
+  return html + '<div class="gutter"></div><div class="edge"></div>';
+}
+
+/* ---------------- book DOM ---------------- */
+let leafEls = [];
+const faceEls = {};   // pageId -> face element
+function buildBook() {
+  leavesEl.innerHTML = ''; leafEls = [];
+  for (const k in faceEls) delete faceEls[k];
+  state.leaves.forEach((lf, i) => {
+    const el = document.createElement('div'); el.className = 'leaf'; el.dataset.i = i;
+    el.append(buildFace(lf.f, 'front'), buildFace(lf.b, 'back'));
+    leavesEl.append(el); leafEls.push(el);
+  });
+  updateLeaves();
+}
+function buildFace(id, side) {
+  const f = document.createElement('div'); f.className = 'face ' + side; f.dataset.page = id;
+  f.innerHTML = decorHTML(id, side) + '<div class="stickers"></div><div class="shade"></div>';
+  faceEls[id] = f; renderStickers(id);
+  return f;
+}
+function renderStickers(pageId) {
+  const face = faceEls[pageId]; if (!face) return;
+  const layer = face.querySelector('.stickers'); layer.innerHTML = '';
+  Object.entries(state.place).filter(([id, pl]) => pl.page === pageId && stickers.has(id))
+    .sort((a, b) => a[1].z - b[1].z).forEach(([id, pl]) => layer.append(stickerEl(id, pl)));
+  if (pageId === 'cover') updateCoverCount();
+}
+function stickerEl(id, pl) {
+  const st = stickers.get(id); const el = document.createElement('div');
+  el.className = 'sticker' + (id === selected ? ' selected' : ''); el.dataset.sid = id;
+  applyPl(el, pl);
+  el.innerHTML = `<div class="art"><img src="${st.url}" alt=""><div class="sheen" style="-webkit-mask-image:url(${st.url});mask-image:url(${st.url})"></div></div>` +
+    (pl.label !== false ? `<div class="label">${esc(st.name)}<small>${fmtDate(st.created)}</small></div>` : '');
+  return el;
+}
+function applyPl(el, pl) {
+  el.style.left = (pl.x * 100) + '%'; el.style.top = (pl.y * 100) + '%';
+  el.style.width = (pl.s * 100) + '%'; el.style.setProperty('--r', pl.r + 'deg');
+}
+function stickerElById(id) { return document.querySelector(`.sticker[data-sid="${id}"]`); }
+function updateCoverCount() {
+  const c = faceEls.cover && faceEls.cover.querySelector('.covercount');
+  if (c) c.textContent = stickers.size ? `${stickers.size} sticker${stickers.size === 1 ? '' : 's'} collected` : 'ready for stickers!';
+}
+
+let pw = 480, ph = 640;
+function baseShift() { return state.p === 0 ? -pw / 2 : state.p === N() ? pw / 2 : 0; }
+function updateLeaves() {
+  const n = N(), p = state.p;
+  leafEls.forEach((el, i) => {
+    const vis = i >= p - 2 && i <= p + 1;
+    el.style.display = vis ? '' : 'none';
+    if (turn && turn.leaf === i) return;
+    const turned = i < p;
+    el.style.transform = `perspective(2600px) rotateY(${turned ? -180 : 0}deg)`;
+    el.style.zIndex = turned ? i + 1 : 2 * n - i;
+    const active = (i === p - 1) || (i === p);
+    el.children[0].style.pointerEvents = active && !turned ? '' : 'none';
+    el.children[1].style.pointerEvents = active && turned ? '' : 'none';
+    el.querySelectorAll('.shade').forEach(s => s.style.opacity = 0);
+  });
+  book.style.transform = `translateX(${baseShift()}px)`;
+  const thick = c => Math.min(12, c * 1.2);
+  const sl = $('#stackL'), sr = $('#stackR');
+  sl.style.width = thick(p) + 'px'; sl.style.opacity = p > 0 ? 1 : 0;
+  sr.style.width = thick(n - p) + 'px'; sr.style.opacity = p < n ? 1 : 0;
+  sl.style.left = (-thick(p)) + 'px'; sl.style.right = 'auto';
+  $('#prevBtn').disabled = p === 0; $('#nextBtn').disabled = p === n;
+  cast.style.opacity = 0;
+}
+
+/* ---------------- layout ---------------- */
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  const topH = $('#topbar').offsetHeight, trayC = 66, trayO = 206;
+  const availW = W - 2 * 92, availH = H - topH - trayC - 30;
+  ph = Math.floor(Math.min(availH, availW / 1.5)); pw = Math.floor(ph * .75);
+  const rs = document.documentElement.style;
+  rs.setProperty('--pw', pw + 'px'); rs.setProperty('--ph', ph + 'px');
+  rs.setProperty('--trayC', trayC + 'px'); rs.setProperty('--trayO', trayO + 'px');
+  const d = trayO - trayC;
+  const k = Math.min(1, (availH - d + 10) / ph);
+  bookWrap.style.transform = state.trayOpen ? `translate(-50%,-50%) translateY(${-d / 2}px) scale(${k})` : 'translate(-50%,-50%)';
+  book.classList.add('noanim'); updateLeaves(); book.offsetHeight; book.classList.remove('noanim');
+  renderSel();
+}
+function setTray(open) {
+  state.trayOpen = open; document.body.classList.toggle('trayopen', open); layout(); save();
+  setTimeout(renderSel, 400);
+}
+
+/* ---------------- page turning with spring physics ---------------- */
+let turn = null;
+function startTurn(leaf, fromAngle) {
+  deselect();
+  turn = {leaf, a: fromAngle, v: 0, target: null, drag: true};
+  leafEls.forEach((el, i) => { if (i >= leaf - 1 && i <= leaf + 2) el.style.display = ''; });
+  renderTurn();
+}
+function renderTurn() {
+  const t = turn, el = leafEls[t.leaf], a = t.a, n = N();
+  el.style.transform = `perspective(2600px) rotateY(${-a}deg)`;
+  el.style.zIndex = 1000;
+  const s = Math.sin(a * DEG), c = Math.cos(a * DEG);
+  el.children[0].querySelector('.shade').style.opacity = a < 90 ? (s * .95).toFixed(3) : 0;
+  el.children[1].querySelector('.shade').style.opacity = a >= 90 ? (s * .95).toFixed(3) : 0;
+  // cast shadow on the page underneath
+  const edge = pw + pw * c, w = pw * .42 * s + 4;
+  if (a < 90) {
+    cast.style.left = edge + 'px'; cast.style.width = Math.min(w, 2 * pw - edge) + 'px';
+    cast.style.background = 'linear-gradient(90deg, rgba(30,15,5,.38), rgba(30,15,5,0))';
+  } else {
+    const l = Math.max(0, edge - w); cast.style.left = l + 'px'; cast.style.width = (edge - l) + 'px';
+    cast.style.background = 'linear-gradient(270deg, rgba(30,15,5,.38), rgba(30,15,5,0))';
+  }
+  cast.style.opacity = (s * .9).toFixed(3);
+  // slide the whole book when opening / closing the covers
+  let shift = 0;
+  if (t.leaf === 0 && n > 1) shift = -pw / 2 * (1 - a / 180);
+  else if (t.leaf === n - 1 && n > 1) shift = pw / 2 * (a / 180);
+  book.classList.add('noanim'); book.style.transform = `translateX(${shift}px)`;
+}
+function releaseTurn() {
+  const t = turn; t.drag = false;
+  let fwd = t.a > 90; if (t.v > 320) fwd = true; if (t.v < -320) fwd = false;
+  t.target = fwd ? 180 : 0;
+  const willFlip = (t.target === 180) !== (t.start === 180);
+  if (willFlip) sfx.flip(); else sfx.rustle();
+  runSpring();
+}
+function runSpring() {
+  let last = performance.now();
+  const step = now => {
+    const t = turn; if (!t) return;
+    const dt = Math.min(.033, (now - last) / 1000); last = now;
+    const acc = 135 * (t.target - t.a) - 17 * t.v;
+    t.v += acc * dt; t.a += t.v * dt;
+    if (t.a > 180) { t.a = 180; t.v = -t.v * .18; }
+    if (t.a < 0) { t.a = 0; t.v = -t.v * .18; }
+    renderTurn();
+    if (Math.abs(t.target - t.a) < .4 && Math.abs(t.v) < 10) return finishTurn();
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function finishTurn() {
+  const t = turn; const flipped = (t.target === 180) !== (t.start === 180);
+  state.p = t.target === 180 ? t.leaf + 1 : t.leaf;
+  turn = null; book.classList.add('noanim'); updateLeaves(); book.offsetHeight; book.classList.remove('noanim');
+  if (flipped) sfx.land();
+  save();
+}
+function autoTurn(dir) {
+  if (turn || gest) return;
+  if (dir > 0 && state.p < N()) { startTurn(state.p, 0); turn.start = 0; turn.drag = false; turn.target = 180; turn.v = 260; }
+  else if (dir < 0 && state.p > 0) { startTurn(state.p - 1, 180); turn.start = 180; turn.drag = false; turn.target = 0; turn.v = -260; }
+  else return;
+  sfx.flip(); runSpring();
+}
+
+/* ---------------- gestures ---------------- */
+let gest = null, selected = null;
+function bookRect() { return book.getBoundingClientRect(); }
+function pageAt(x, y) {
+  const r = bookRect(); if (y < r.top || y > r.bottom) return null;
+  const half = r.width / 2, spine = r.left + half;
+  if (x >= spine && x <= spine + half && state.p < N()) return state.leaves[state.p].f;
+  if (x < spine && x >= spine - half && state.p > 0) return state.leaves[state.p - 1].b;
+  return null;
+}
+function overTray(y) { return y > trayEl.getBoundingClientRect().top; }
+
+document.addEventListener('pointerdown', e => {
+  sfx.init();
+  if (gest && gest.type === 'sticker' && gest.mode === 'pending' && gest.from === 'page') {
+    gest.pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (gest.pointers.size === 2) beginTransform();
+    return;
+  }
+  if (gest || turn) return;
+  const tgt = e.target;
+  if (tgt.closest('#modal,#topbar,.menu,button,input')) return;
+  if (tgt.closest('#selHandle')) { beginHandle(e); return; }
+  const sEl = tgt.closest('[data-sid]');
+  if (sEl) {
+    gest = {type: 'sticker', id: sEl.dataset.sid, el: sEl, from: sEl.classList.contains('tcard') ? 'tray' : 'page',
+      pointers: new Map([[e.pointerId, {x: e.clientX, y: e.clientY}]]), pid: e.pointerId, sx: e.clientX, sy: e.clientY, mode: 'pending'};
+    return;
+  }
+  if (tgt.closest('#book')) {
+    const r = bookRect();
+    gest = {type: 'page', pid: e.pointerId, sx: e.clientX, sy: e.clientY, side: e.clientX < r.left + r.width / 2 ? 'L' : 'R', spine: r.left + r.width / 2, half: r.width / 2, t0: performance.now()};
+    return;
+  }
+  if (!tgt.closest('#tray')) deselect();
+});
+
+window.addEventListener('pointermove', e => {
+  if (!gest) return;
+  const g = gest;
+  if (g.type === 'sticker') {
+    const pt = g.pointers.get(e.pointerId); if (!pt) return;
+    pt.x = e.clientX; pt.y = e.clientY;
+    if (g.mode === 'transform') return updateTransform();
+    if (g.mode === 'pending') {
+      const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+      if (Math.hypot(dx, dy) > 9) {
+        // in the tray, a sideways touch swipe scrolls the list (the browser cancels the pointer); upward drags peel
+        if (g.from === 'tray' && e.pointerType === 'touch' && Math.abs(dx) > Math.abs(dy) * 1.4 && dy > -20) { gest = null; return; }
+        beginDrag();
+      }
+    }
+    if (g.mode === 'drag' && e.pointerId === g.pid) moveDrag(e.clientX, e.clientY);
+  } else if (g.type === 'page') {
+    if (e.pointerId !== g.pid) return;
+    const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+    if (!g.turning) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        if (g.side === 'R' && dx < 0 && state.p < N()) { startTurn(state.p, 0); turn.start = 0; g.off = 1 - (g.sx - g.spine) / g.half; g.turning = true; }
+        else if (g.side === 'L' && dx > 0 && state.p > 0) { startTurn(state.p - 1, 180); turn.start = 180; g.off = -1 - (g.sx - g.spine) / g.half; g.turning = true; }
+        else return;
+        sfx.rustle(); g.lt = performance.now(); g.la = turn.a;
+      } else return;
+    }
+    const rel = clamp((e.clientX - g.spine) / g.half + g.off, -1, 1);
+    const a = Math.acos(rel) / DEG;
+    const now = performance.now(), dt = Math.max(.008, (now - g.lt) / 1000);
+    turn.v = turn.v * .5 + ((a - g.la) / dt) * .5; g.lt = now; g.la = a;
+    turn.a = a; renderTurn();
+  } else if (g.type === 'handle') {
+    updateHandle(e);
+  }
+});
+
+function endPointer(e) {
+  if (!gest) return;
+  const g = gest;
+  if (g.type === 'sticker') {
+    if (g.mode === 'transform') { g.pointers.delete(e.pointerId); gest = null; save(); return; }
+    if (e.pointerId !== g.pid) { g.pointers.delete(e.pointerId); return; }
+    gest = null;
+    if (g.mode === 'pending') {
+      if (e.type === 'pointercancel') return;
+      if (g.from === 'tray') placeFromTray(g.id); else select(selected === g.id ? null : g.id);
+    } else if (g.mode === 'drag') endDrag(e.clientX, e.clientY, g, e.type === 'pointercancel');
+  } else if (g.type === 'page') {
+    if (e.pointerId !== g.pid) return;
+    gest = null;
+    if (g.turning) { if (turn) releaseTurn(); return; }
+    const moved = Math.hypot(e.clientX - g.sx, e.clientY - g.sy);
+    if (moved < 10 && e.type !== 'pointercancel') {
+      const zone = g.half * .16;
+      if (state.p === 0 || (g.side === 'R' && e.clientX > g.spine + g.half - zone)) autoTurn(1);
+      else if (state.p === N() || (g.side === 'L' && e.clientX < g.spine - g.half + zone)) autoTurn(-1);
+      else deselect();
+    }
+  } else if (g.type === 'handle') { gest = null; save(); }
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
+
+/* ----- dragging (peel & stick) ----- */
+function defaultS(st) {
+  const a = st.h / st.w; let s = .42;
+  if (a * s * pw > .5 * ph) s = .5 * ph / (a * pw);
+  return clamp(s, .12, .6);
+}
+function beginDrag() {
+  const g = gest; g.mode = 'drag'; deselect();
+  const st = stickers.get(g.id);
+  let cx, cy, w, rot = 0;
+  if (g.from === 'page') {
+    const pl = state.place[g.id]; const fr = faceEls[pl.page].getBoundingClientRect();
+    w = pl.s * fr.width; rot = pl.r; cx = fr.left + pl.x * fr.width; cy = fr.top + pl.y * fr.height; g.origin = {...pl};
+  } else {
+    const ir = g.el.querySelector('img').getBoundingClientRect();
+    cx = ir.left + ir.width / 2; cy = ir.top + ir.height / 2; w = ir.width;
+  }
+  g.el.style.visibility = 'hidden';
+  g.offX = g.sx - cx; g.offY = g.sy - cy; g.rot = rot; g.w = w; g.vx = 0; g.lx = g.sx; g.lt = performance.now();
+  g.startRect = {cx, cy, w, rot};
+  const fl = document.createElement('div'); fl.className = 'floating';
+  fl.innerHTML = `<div class="peel"><img src="${st.url}" alt=""></div>`;
+  fl.style.width = w + 'px'; dragLayer.append(fl); g.fl = fl;
+  // tilt toward the finger like a sticker being peeled up from that edge
+  const h = w * st.h / st.w;
+  const lx = g.offX * Math.cos(-rot * DEG) - g.offY * Math.sin(-rot * DEG);
+  const ly = g.offX * Math.sin(-rot * DEG) + g.offY * Math.cos(-rot * DEG);
+  g.tiltX = clamp(ly / (h / 2), -1, 1) * 22; g.tiltY = clamp(-lx / (w / 2), -1, 1) * 22;
+  if (g.from === 'tray') {   // grow to book size, centred under the finger
+    const bw = defaultS(st) * book.getBoundingClientRect().width / 2;
+    g.offX = 0; g.offY = 0; g.w = bw; g.tiltX = 14; g.tiltY = 0;
+    requestAnimationFrame(() => fl.style.width = bw + 'px');
+  }
+  moveDrag(g.sx, g.sy, true);
+  requestAnimationFrame(() => setPeel(g, 0));
+  sfx.peel();
+  if (g.from === 'page') trayEl.classList.add('droptarget-ready');
+}
+function setPeel(g, sway) {
+  const p = g.fl.querySelector('.peel');
+  p.style.transform = `perspective(700px) rotateX(${g.tiltX}deg) rotateY(${g.tiltY}deg) rotate(${sway}deg) scale(1.1)`;
+}
+function moveDrag(x, y, first) {
+  const g = gest || lastDrag; if (!g || !g.fl) return;
+  const now = performance.now(), dt = Math.max(.008, (now - g.lt) / 1000);
+  g.vx = g.vx * .7 + ((x - g.lx) / dt) * .3; g.lx = x; g.lt = now;
+  g.fl.style.transform = `translate(${x - g.offX}px,${y - g.offY}px) translate(-50%,-50%) rotate(${g.rot}deg)`;
+  if (!first) setPeel(g, clamp(g.vx * .012, -14, 14));
+  trayEl.classList.toggle('droptarget', overTray(y));
+}
+let lastDrag = null;
+function endDrag(x, y, g, cancelled) {
+  trayEl.classList.remove('droptarget');
+  const fl = g.fl;
+  const cx = x - g.offX, cy = y - g.offY;
+  if (cancelled) x = y = -9999;
+  if (!cancelled && overTray(y)) {
+    const oldPage = state.place[g.id] && state.place[g.id].page;
+    delete state.place[g.id];
+    fl.classList.add('home'); fl.style.opacity = 0;
+    fl.style.transform = `translate(${cx}px,${y + 60}px) translate(-50%,-50%) scale(.4)`;
+    setTimeout(() => fl.remove(), 320);
+    if (oldPage) renderStickers(oldPage);
+    renderTray(); if (!state.trayOpen) setTray(true);
+    sfx.stick(); save(); return;
+  }
+  const page = pageAt(x, y);
+  if (page) {
+    const fr = faceEls[page].getBoundingClientRect();
+    const oldPage = state.place[g.id] && state.place[g.id].page;
+    const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
+    state.place[g.id] = {
+      page, x: clamp((cx - fr.left) / fr.width, .03, .97), y: clamp((cy - fr.top) / fr.height, .03, .97),
+      s: g.w / fr.width, r: g.rot, z, label: g.origin ? g.origin.label : true
+    };
+    fl.remove();
+    if (oldPage && oldPage !== page) renderStickers(oldPage);
+    renderStickers(page);
+    if (g.from === 'tray') renderTray();
+    const el = stickerElById(g.id); if (el) { el.classList.add('stuck'); setTimeout(() => el.classList.remove('stuck'), 500); }
+    sfx.stick(); save(); return;
+  }
+  // dropped off the book: float back home
+  const sr = g.startRect;
+  fl.classList.add('home');
+  fl.style.width = sr.w + 'px';
+  fl.style.transform = `translate(${sr.cx}px,${sr.cy}px) translate(-50%,-50%) rotate(${sr.rot}deg)`;
+  fl.querySelector('.peel').style.transform = 'none';
+  setTimeout(() => { fl.remove(); g.el.style.visibility = ''; if (g.from === 'page') { const el = stickerElById(g.id); if (el) { el.classList.add('stuck'); setTimeout(() => el.classList.remove('stuck'), 500); } } }, 330);
+  sfx.whoosh();
+}
+function placeFromTray(id) {
+  if (turn) return;
+  const page = state.p < N() ? state.leaves[state.p].f : state.leaves[state.p - 1].b;
+  const st = stickers.get(id); const r = Math.random;
+  const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
+  state.place[id] = {page, x: .5 + (r() - .5) * .24, y: .45 + (r() - .5) * .2, s: defaultS(st), r: Math.round((r() - .5) * 20), z, label: true};
+  renderStickers(page); renderTray();
+  const el = stickerElById(id); if (el) { el.classList.add('stuck'); setTimeout(() => el.classList.remove('stuck'), 500); }
+  sfx.peel(); setTimeout(() => sfx.stick(), 180); save();
+}
+
+/* ----- pinch / rotate / handle ----- */
+function beginTransform() {
+  const g = gest; g.mode = 'transform';
+  const [a, b] = [...g.pointers.values()]; const pl = state.place[g.id];
+  g.d0 = Math.hypot(b.x - a.x, b.y - a.y) || 1; g.a0 = Math.atan2(b.y - a.y, b.x - a.x); g.s0 = pl.s; g.r0 = pl.r;
+  if (selected !== g.id) select(g.id, true);
+}
+function updateTransform() {
+  const g = gest; const pts = [...g.pointers.values()]; if (pts.length < 2) return;
+  const [a, b] = pts; const pl = state.place[g.id];
+  const d = Math.hypot(b.x - a.x, b.y - a.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
+  pl.s = clamp(g.s0 * d / g.d0, .06, 1.3); pl.r = g.r0 + (ang - g.a0) / DEG;
+  applyPl(g.el, pl); renderSel();
+}
+function selCenter(pl) {
+  const fr = faceEls[pl.page].getBoundingClientRect(); const st = stickers.get(selected);
+  const w = pl.s * fr.width, h = w * st.h / st.w;
+  return {cx: fr.left + pl.x * fr.width, cy: fr.top + pl.y * fr.height, w, h};
+}
+function beginHandle(e) {
+  const pl = state.place[selected]; if (!pl) return;
+  const c = selCenter(pl);
+  gest = {type: 'handle', pid: e.pointerId, id: selected, cx: c.cx, cy: c.cy, s0: pl.s, r0: pl.r,
+    d0: Math.hypot(e.clientX - c.cx, e.clientY - c.cy) || 1, a0: Math.atan2(e.clientY - c.cy, e.clientX - c.cx)};
+}
+function updateHandle(e) {
+  const g = gest; const pl = state.place[g.id]; if (!pl) return;
+  const d = Math.hypot(e.clientX - g.cx, e.clientY - g.cy), a = Math.atan2(e.clientY - g.cy, e.clientX - g.cx);
+  pl.s = clamp(g.s0 * d / g.d0, .06, 1.3); pl.r = g.r0 + (a - g.a0) / DEG;
+  const el = stickerElById(g.id); if (el) applyPl(el, pl); renderSel();
+}
+
+/* ----- selection ----- */
+function select(id, quiet) {
+  document.querySelectorAll('.sticker.selected').forEach(el => el.classList.remove('selected'));
+  selected = id && state.place[id] ? id : null;
+  if (selected) { const el = stickerElById(selected); if (el) el.classList.add('selected'); if (!quiet) sfx.tap(); }
+  renderSel();
+}
+function deselect() { if (selected) select(null); }
+function renderSel() {
+  const pl = selected && state.place[selected];
+  if (!pl || !faceEls[pl.page]) { selLayer.classList.remove('on'); return; }
+  selLayer.classList.add('on');
+  const {cx, cy, w, h} = selCenter(pl); const r = pl.r * DEG;
+  const rot = (x, y) => [cx + x * Math.cos(r) - y * Math.sin(r), cy + x * Math.sin(r) + y * Math.cos(r)];
+  const pad = 14;
+  const [hx, hy] = rot(w / 2 + pad, h / 2 + pad);
+  const hd = $('#selHandle'); hd.style.left = hx + 'px'; hd.style.top = hy + 'px';
+  const corners = [rot(-w / 2, -h / 2), rot(w / 2, -h / 2), rot(-w / 2, h / 2), rot(w / 2, h / 2)];
+  const minY = Math.min(...corners.map(c => c[1])), maxY = Math.max(...corners.map(c => c[1]));
+  const m = $('#selMenu'); const mh = 64, mw = m.offsetWidth || 330;
+  let my = minY - mh - 22; if (my < 70) my = maxY + 30;
+  m.style.left = clamp(cx, mw / 2 + 8, innerWidth - mw / 2 - 8) + 'px'; m.style.top = clamp(my, 8, innerHeight - mh - 8) + 'px';
+  const lb = m.querySelector('[data-act=label]'); lb.style.opacity = pl.label === false ? .55 : 1;
+}
+$('#selMenu').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !selected) return;
+  const id = selected, pl = state.place[id];
+  switch (b.dataset.act) {
+    case 'export': openExport(id); break;
+    case 'rename': openRename(id); break;
+    case 'label': pl.label = pl.label === false; renderStickers(pl.page); select(id, true); save(); sfx.tap(); break;
+    case 'tray': delete state.place[id]; deselect(); renderStickers(pl.page); renderTray(); if (!state.trayOpen) setTray(true); sfx.peel(); save(); break;
+    case 'delete': openDelete(id); break;
+  }
+});
+
+/* ---------------- tray ---------------- */
+function renderTray() {
+  const free = [...stickers.values()].filter(s => !state.place[s.id]).sort((a, b) => b.created - a.created);
+  $('#trayCount').textContent = stickers.size;
+  $('#trayTip').textContent = free.length ? 'Drag a sticker onto a page, or tap it' : stickers.size ? 'Drag stickers here to take them off' : '';
+  trayList.innerHTML = `<button class="tadd" id="trayAdd"><b>＋</b>New sticker</button>` +
+    free.map(s => `<div class="tcard${s.id === justMade ? ' new' : ''}" data-sid="${s.id}"><img src="${s.url}" alt=""><div class="tname">${esc(s.name)}</div></div>`).join('') +
+    (!stickers.size ? `<div class="trayempty">Take a photo of something you love and it becomes a sticker! ✨</div>` :
+      !free.length ? `<div class="trayempty">All your stickers are in the book! 🎉</div>` : '');
+  $('#trayAdd').onclick = openMaker;
+  updateCoverCount();
+}
+$('#trayToggle').onclick = () => { setTray(!state.trayOpen); sfx.tap(); };
+let justMade = null;
+
+/* ---------------- modal helpers ---------------- */
+const modal = $('#modal');
+function openModal(html) { modal.innerHTML = html; modal.classList.add('on'); deselect(); return modal.firstElementChild; }
+function closeModal() { modal.classList.remove('on'); modal.innerHTML = ''; makerSession = null; }
+modal.addEventListener('pointerdown', e => { if (e.target === modal && !makerBusy) closeModal(); });
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 2600); }
+
+function openRename(id) {
+  const st = stickers.get(id);
+  const sh = openModal(`<div class="sheet" style="width:min(460px,90vw)"><h2>Name your sticker</h2>
+    <div class="fin-side"><input type="text" id="rn" maxlength="28" value="${esc(st.name)}"></div>
+    <div class="row"><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-ok>Save</button></div></div>`);
+  const inp = $('#rn', sh); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  const ok = async () => { st.name = inp.value.trim() || st.name; closeModal(); await DB.put(dbRecord(st)); if (state.place[id]) { renderStickers(state.place[id].page); select(id, true); } renderTray(); };
+  $('[data-ok]', sh).onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
+  $('[data-x]', sh).onclick = closeModal;
+}
+function openDelete(id) {
+  const st = stickers.get(id);
+  const sh = openModal(`<div class="sheet" style="width:min(460px,90vw)"><h2>Delete “${esc(st.name)}”?</h2>
+    <p class="msg">This sticker will be gone from the book for good.</p>
+    <div class="row"><button class="btn ghost" data-x>Keep it</button><button class="btn danger" data-ok>Delete</button></div></div>`);
+  $('[data-x]', sh).onclick = closeModal;
+  $('[data-ok]', sh).onclick = async () => {
+    const pl = state.place[id]; delete state.place[id]; stickers.delete(id); URL.revokeObjectURL(st.url);
+    closeModal(); deselect(); if (pl) renderStickers(pl.page); renderTray(); save(); await DB.del(id); sfx.whoosh();
+  };
+}
+
+/* ---------------- export ---------------- */
+function safeName(s) { return (s || 'sticker').replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '-') || 'sticker'; }
+function openExport(id) {
+  const st = stickers.get(id);
+  const sh = openModal(`<div class="sheet" style="width:min(520px,92vw)"><h2>Save “${esc(st.name)}”</h2>
+    <div class="expprev checker"><img src="${st.url}" alt="" id="expImg"></div>
+    <div class="row" style="justify-content:center"><button class="btn primary" data-k="sticker">⭐ Sticker with border</button><button class="btn" data-k="cut">✂️ Just the cutout</button></div>
+    <p class="hint">On the share menu, tap <b>Save Image</b> to keep it in Photos, or <b>AirDrop</b> it to a phone.</p>
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost" data-x>Close</button></div></div>`);
+  const cutUrl = URL.createObjectURL(st.cutBlob);
+  sh.querySelectorAll('[data-k]').forEach(b => {
+    b.onpointerenter = () => $('#expImg').src = b.dataset.k === 'cut' ? cutUrl : st.url;
+    b.onclick = () => {
+      const blob = b.dataset.k === 'cut' ? st.cutBlob : st.stickerBlob;
+      $('#expImg').src = b.dataset.k === 'cut' ? cutUrl : st.url;
+      shareBlob(blob, `Lyzal-${safeName(st.name)}${b.dataset.k === 'cut' ? '-cutout' : ''}.png`);
+    };
+  });
+  $('[data-x]', sh).onclick = () => { URL.revokeObjectURL(cutUrl); closeModal(); };
+}
+function shareBlob(blob, name) {
+  const file = new File([blob], name, {type: 'image/png'});
+  if (navigator.canShare && navigator.canShare({files: [file]})) {
+    navigator.share({files: [file]}).catch(err => { if (err.name !== 'AbortError') download(blob, name); });
+  } else download(blob, name);
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast('Sticker saved to Downloads');
+}
+
+/* ---------------- sticker maker ---------------- */
+let makerSession = null, makerBusy = false, bgLib = null;
+function openMaker() {
+  sfx.init(); sfx.tap();
+  const sh = openModal(`<div class="sheet"><h2>Make a new sticker ✂️</h2>
+    <button class="picker" id="pick"><b>📷</b>Take a photo or choose one<small>The magic scissors will cut out the main thing in your picture and turn it into a sticker.</small></button>
+    <div class="row"><button class="btn ghost" data-x>Cancel</button></div></div>`);
+  $('#pick', sh).onclick = () => { const f = $('#fileIn'); f.value = ''; f.click(); };
+  $('[data-x]', sh).onclick = closeModal;
+}
+$('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) processFile(f); });
+
+function loadImage(src) {
+  return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not open that picture')); i.src = src; });
+}
+function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+function canvasToBlob(c) { return new Promise(r => c.toBlob(r, 'image/png')); }
+
+async function processFile(file) {
+  makerBusy = true;
+  const sh = openModal(`<div class="sheet"><h2>Snip snip…</h2><div class="proc">
+      <div class="procimg"><div class="scan"></div></div><div class="scissors">✂️</div>
+      <div class="ptext" id="ptext">Getting the magic scissors ready…</div><div class="bar"><i id="pbar"></i></div></div></div>`);
+  let orig;
+  try {
+    const url = URL.createObjectURL(file); const img = await loadImage(url); URL.revokeObjectURL(url);
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    orig = newCanvas(img.naturalWidth * k, img.naturalHeight * k);
+    orig.getContext('2d').drawImage(img, 0, 0, orig.width, orig.height);
+  } catch (err) {
+    makerBusy = false;
+    openModal(`<div class="sheet"><h2>Oops!</h2><p class="msg">That picture couldn't be opened. Try another one.</p><div class="row"><button class="btn primary" onclick="openMaker()">Try again</button></div></div>`);
+    return;
+  }
+  const thumb = newCanvas(260 * 2, 260 * 2); const tc = thumb.getContext('2d');
+  const tk = Math.max(thumb.width / orig.width, thumb.height / orig.height);
+  tc.drawImage(orig, (thumb.width - orig.width * tk) / 2, (thumb.height - orig.height * tk) / 2, orig.width * tk, orig.height * tk);
+  $('.procimg', sh).prepend(thumb);
+  const pt = $('#ptext', sh), pb = $('#pbar', sh);
+  let cut = null, note = '';
+  try {
+    const blob = await removeBg(orig, (key, cur, tot) => {
+      if (key.startsWith('fetch')) { pt.textContent = 'Getting the magic scissors ready… (only the first time)'; pb.style.width = Math.round(cur / tot * 90) + '%'; }
+      else { pt.textContent = 'Cutting out your sticker…'; pb.style.width = '95%'; }
+    });
+    const im = await loadImage(URL.createObjectURL(blob));
+    cut = newCanvas(orig.width, orig.height); cut.getContext('2d').drawImage(im, 0, 0, cut.width, cut.height);
+    URL.revokeObjectURL(im.src);
+    if (!trim(cut, true)) throw new Error('nothing found');
+  } catch (err) {
+    console.warn('Background removal failed:', err);
+    cut = newCanvas(orig.width, orig.height); cut.getContext('2d').drawImage(orig, 0, 0);
+    note = (err && err.message === 'nothing found')
+      ? "The magic scissors couldn't find anything to cut out. Use the eraser to rub away the background."
+      : "The magic scissors need the internet the first time. You can rub away the background with the eraser, or try again when you're online.";
+  }
+  pb.style.width = '100%';
+  makerBusy = false;
+  openEditor(orig, cut, note);
+}
+async function removeBg(canvas, onProgress) {
+  if (window.__fakeRemoveBg) return window.__fakeRemoveBg(canvas);
+  if (!bgLib) bgLib = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm');
+  const fn = bgLib.removeBackground || (bgLib.default && bgLib.default.removeBackground) || bgLib.default;
+  const blob = await canvasToBlob(canvas);
+  return fn(blob, {model: 'isnet_quint8', device: 'cpu', output: {format: 'image/png'}, progress: onProgress});
+}
+
+/* ----- touch-up editor (erase / restore) ----- */
+function openEditor(orig, cut, note) {
+  const maxW = Math.min(innerWidth * .82, 820), maxH = innerHeight * .56;
+  const k = Math.min(maxW / cut.width, maxH / cut.height);
+  const dw = Math.round(cut.width * k), dh = Math.round(cut.height * k);
+  const sh = openModal(`<div class="sheet"><h2>Touch it up</h2>
+    ${note ? `<div class="note">${note}</div>` : ''}
+    <div class="edwrap checker" style="width:${dw}px;height:${dh}px;margin:0 auto"></div>
+    <div class="tools"><button class="tool on" data-tool="erase">🧽 Erase</button><button class="tool" data-tool="restore">🖌️ Bring back</button>
+      <span style="font-size:14px;color:#8a6d50">Size</span><input type="range" min="6" max="90" value="30" id="bsize"><button class="tool" id="undo">↶ Undo</button></div>
+    <div class="row"><button class="btn ghost" id="again">Different photo</button><button class="btn primary" id="next">Next →</button></div></div>`);
+  const ed = cut; ed.id = 'edCanvas'; ed.style.width = dw + 'px'; ed.style.height = dh + 'px';
+  $('.edwrap', sh).append(ed);
+  const ctx = ed.getContext('2d');
+  let tool = 'erase', undo = [], last = null, drawing = null;
+  sh.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; sh.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x === b)); });
+  const radius = () => +$('#bsize', sh).value * (ed.width / dw) / 2;
+  const pos = e => { const r = ed.getBoundingClientRect(); return [(e.clientX - r.left) * ed.width / r.width, (e.clientY - r.top) * ed.height / r.height]; };
+  const dab = (x, y) => {
+    const r = radius();
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    if (tool === 'erase') { ctx.globalCompositeOperation = 'destination-out'; ctx.fill(); }
+    else { ctx.clip(); ctx.clearRect(x - r, y - r, r * 2, r * 2); ctx.drawImage(orig, 0, 0); }
+    ctx.restore();
+  };
+  const line = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), st = Math.max(1, radius() / 3); for (let t = 0; t <= d; t += st) dab(a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d); dab(b[0], b[1]); };
+  ed.onpointerdown = e => {
+    if (drawing !== null) return; drawing = e.pointerId; ed.setPointerCapture(e.pointerId);
+    undo.push(ctx.getImageData(0, 0, ed.width, ed.height)); if (undo.length > 6) undo.shift();
+    last = pos(e); dab(...last);
+  };
+  ed.onpointermove = e => { if (e.pointerId !== drawing) return; const p = pos(e); line(last, p); last = p; };
+  ed.onpointerup = ed.onpointercancel = e => { if (e.pointerId === drawing) drawing = null; };
+  $('#undo', sh).onclick = () => { const u = undo.pop(); if (u) ctx.putImageData(u, 0, 0); };
+  $('#again', sh).onclick = openMaker;
+  $('#next', sh).onclick = () => {
+    const t = trim(ed); if (!t) { toast('Oops, everything got erased! Undo or bring some back.'); return; }
+    openFinish(t);
+  };
+}
+
+/* ----- trimming + white die-cut border ----- */
+function trim(c, testOnly) {
+  const w = c.width, h = c.height; const d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, count = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) { count++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0 || count < 50) return null;
+  if (testOnly) return true;
+  let tw = x1 - x0 + 1, th = y1 - y0 + 1;
+  const k = Math.min(1, 900 / Math.max(tw, th));
+  const out = newCanvas(tw * k, th * k); const o = out.getContext('2d');
+  o.imageSmoothingQuality = 'high'; o.drawImage(c, x0, y0, tw, th, 0, 0, out.width, out.height);
+  return out;
+}
+function tinted(src, color) {
+  const c = newCanvas(src.width, src.height), x = c.getContext('2d');
+  x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c;
+}
+function bordered(cut, level) {
+  const w = cut.width, h = cut.height;
+  const b = Math.max(5, Math.round(Math.max(w, h) * [.022, .036, .055][level]));
+  const pad = b + 6;
+  // hard-edged silhouette so soft hair/fur edges still get a solid border
+  const sil = newCanvas(w, h), sx = sil.getContext('2d'); sx.drawImage(cut, 0, 0);
+  const id = sx.getImageData(0, 0, w, h), d = id.data;
+  for (let i = 0; i < d.length; i += 4) { const a = d[i + 3] > 50 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = a; }
+  sx.putImageData(id, 0, 0);
+  const out = newCanvas(w + pad * 2, h + pad * 2), o = out.getContext('2d');
+  const stamp = (img, r) => {
+    for (const rr of [r, r * .7, r * .4]) {
+      const steps = Math.max(16, Math.ceil(2 * Math.PI * rr / 2.5));
+      for (let i = 0; i < steps; i++) { const a = i / steps * Math.PI * 2; o.drawImage(img, pad + Math.cos(a) * rr, pad + Math.sin(a) * rr); }
+    }
+    o.drawImage(img, pad, pad);
+  };
+  stamp(tinted(sil, '#cbbfab'), b + 1.6);
+  stamp(sil, b);
+  o.drawImage(cut, pad, pad);
+  return out;
+}
+function openFinish(cut) {
+  let level = 1;
+  const sh = openModal(`<div class="sheet"><h2>Your new sticker!</h2>
+    <div class="finish"><div class="finprev"><img id="finImg" alt=""></div>
+      <div class="fin-side">
+        <label>Sticker name</label><input type="text" id="finName" maxlength="28" placeholder="What is it?">
+        <div class="date">Collected ${fmtDate(Date.now())}</div>
+        <label>White border</label><div class="seg"><button data-l="0">Thin</button><button data-l="1" class="on">Medium</button><button data-l="2">Thick</button></div>
+      </div></div>
+    <div class="row"><button class="btn primary" id="add">Add to my book 📒</button></div></div>`);
+  let stickerCanvas = null;
+  const draw = () => { stickerCanvas = bordered(cut, level); $('#finImg', sh).src = stickerCanvas.toDataURL('image/png'); };
+  draw();
+  sh.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { level = +b.dataset.l; sh.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', x === b)); draw(); sfx.tap(); });
+  $('#add', sh).onclick = async () => {
+    const btn = $('#add', sh); btn.disabled = true;
+    const name = $('#finName', sh).value.trim() || `Sticker #${stickers.size + 1}`;
+    const [stickerBlob, cutBlob] = await Promise.all([canvasToBlob(stickerCanvas), canvasToBlob(cut)]);
+    const st = {id: uid(), name, created: Date.now(), w: stickerCanvas.width, h: stickerCanvas.height, stickerBlob, cutBlob};
+    st.url = URL.createObjectURL(stickerBlob);
+    stickers.set(st.id, st);
+    try { await DB.put(dbRecord(st)); } catch (e) { toast("Couldn't save — storage may be full"); }
+    closeModal(); justMade = st.id; if (!state.trayOpen) setTray(true); renderTray(); justMade = null;
+    sfx.sparkle(); sparkles(trayList.querySelector(`[data-sid="${st.id}"]`)); toast('New sticker! Drag it into your book ✨');
+  };
+}
+function dbRecord(st) { const {url, ...rest} = st; return rest; }
+function sparkles(el) {
+  if (!el) return; const r = el.getBoundingClientRect();
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement('div'); s.className = 'sparkle'; s.textContent = ['✨', '⭐', '💛'][i % 3];
+    s.style.left = (r.left + r.width / 2 - 10) + 'px'; s.style.top = (r.top + r.height / 2 - 10) + 'px';
+    const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 70;
+    s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d - 30 + 'px');
+    document.body.append(s); setTimeout(() => s.remove(), 900);
+  }
+}
+
+/* ---------------- pages ---------------- */
+function addPages() {
+  if (N() >= 60) { toast('The book is full of pages!'); return; }
+  const n = state.nextNum; state.nextNum += 2;
+  const wasClosedBack = state.p === N();
+  state.leaves.splice(N() - 1, 0, {f: 'p' + n, b: 'p' + (n + 1)});
+  if (wasClosedBack) state.p = N();
+  buildBook(); save(); sfx.sparkle(); toast('2 new pages added!');
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-addpages]')) addPages(); });
+$('#addPagesBtn').onclick = addPages;
+$('#prevBtn').onclick = () => autoTurn(-1);
+$('#nextBtn').onclick = () => autoTurn(1);
+$('#newBtn').onclick = openMaker;
+function updateSoundBtn() { $('#soundBtn').textContent = state.muted ? '🔇' : '🔊'; }
+$('#soundBtn').onclick = () => { state.muted = !state.muted; updateSoundBtn(); save(); sfx.init(); sfx.tap(); };
+document.addEventListener('keydown', e => {
+  if (modal.classList.contains('on')) { if (e.key === 'Escape' && !makerBusy) closeModal(); return; }
+  if (e.key === 'ArrowRight') autoTurn(1); if (e.key === 'ArrowLeft') autoTurn(-1);
+});
+window.addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(layout, 80); });
+
+/* ---------------- start ---------------- */
+(async function init() {
+  try {
+    await DB.open();
+    const saved = await DB.get('book');
+    if (saved && Array.isArray(saved.leaves)) state = Object.assign(state, saved);
+    for (const s of (await DB.all()) || []) { s.url = URL.createObjectURL(s.stickerBlob); stickers.set(s.id, s); }
+    for (const id in state.place) if (!stickers.has(id)) delete state.place[id];
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  } catch (e) { console.warn(e); toast("Saving isn't available in this browser mode"); }
+  state.p = clamp(state.p | 0, 0, N());
+  document.body.classList.toggle('trayopen', !!state.trayOpen);
+  updateSoundBtn(); buildBook(); renderTray(); layout();
+  if (document.fonts) document.fonts.ready.then(() => renderSel());
+})();
+</script>
+</body>
+</html>
