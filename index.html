@@ -599,6 +599,8 @@ function updateLeaves() {
     el.style.transform = `perspective(2600px) rotateY(${turned ? -180 : 0}deg)`;
     el.style.zIndex = turned ? i + 1 : 2 * n - i;
     const active = (i === p - 1) || (i === p);
+    el.children[0].style.visibility = turned ? 'hidden' : '';
+    el.children[1].style.visibility = turned ? '' : 'hidden';
     el.children[0].style.pointerEvents = active && !turned ? '' : 'none';
     el.children[1].style.pointerEvents = active && turned ? '' : 'none';
     el.querySelectorAll('.shade').forEach(s => s.style.opacity = 0);
@@ -668,10 +670,10 @@ void main(){
   bool front = gl_FrontFacing; if(uFlip>0.5) front = !front;
   vec4 b = texture2D(uTexB, uvB);
   float c = cos(vTh); vec4 col; float s;
-  if(front){ col = a; col.rgb *= 1.0 - 0.10*(1.0-lum(b))*b.a;
+  if(front){ col = a;
     s = 0.60 + 0.40*max(c,0.0) + 0.10*pow(max(0.0,cos(vTh-0.5)),14.0);
     if(vD<0.0) s *= 1.0 - 0.18*smoothstep(-1.6*uR-1.0, 0.0, vD);
-  } else { col = b; col.rgb *= 1.0 - 0.10*(1.0-lum(a))*a.a;
+  } else { col = b;
     s = 0.64 + 0.36*max(-c,0.0) + 0.18*pow(max(0.0,cos(vTh-2.4)),10.0);
   }
   if(col.a < 0.01) discard;
@@ -972,6 +974,8 @@ function renderTurn() {
   el.style.transform = `perspective(2600px) rotateY(${-a}deg)`;
   el.style.zIndex = 1000;
   const s = Math.sin(a * DEG), c = Math.cos(a * DEG);
+  el.children[0].style.visibility = a < 90 ? '' : 'hidden';
+  el.children[1].style.visibility = a >= 90 ? '' : 'hidden';
   el.children[0].querySelector('.shade').style.opacity = a < 90 ? (s * .95).toFixed(3) : 0;
   el.children[1].querySelector('.shade').style.opacity = a >= 90 ? (s * .95).toFixed(3) : 0;
   // cast shadow on the page underneath
