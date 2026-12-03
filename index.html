@@ -87,6 +87,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 .shade{position:absolute;inset:0;opacity:0;pointer-events:none;z-index:5}
 .front .shade{background:linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(40,25,10,.18) 45%, rgba(255,250,240,.28) 74%, rgba(40,25,10,.30) 100%)}
 .back .shade{background:linear-gradient(270deg, rgba(0,0,0,0) 0%, rgba(40,25,10,.18) 45%, rgba(255,250,240,.28) 74%, rgba(40,25,10,.30) 100%)}
+#curl{position:absolute;pointer-events:none;z-index:1001;display:none}
 #cast{position:absolute;top:0;height:100%;pointer-events:none;opacity:0;z-index:999}
 .stack{position:absolute;top:1.5%;height:97%;pointer-events:none;border-radius:3px;
   background:repeating-linear-gradient(90deg,#efe4cc 0 1px,#cdbb98 1px 2px);box-shadow:0 10px 20px rgba(0,0,0,.3)}
@@ -288,6 +289,7 @@ body.trayopen #trayToggle .chev{transform:rotate(180deg)}
       <div class="stack" id="stackR"></div>
       <div id="leaves"></div>
       <div id="cast"></div>
+      <canvas id="curl"></canvas>
     </div>
     <button class="arrow" id="prevBtn" aria-label="Previous page">‹</button>
     <button class="arrow" id="nextBtn" aria-label="Next page">›</button>
@@ -406,12 +408,33 @@ const sfx = (() => {
       nz(t, .42, 'bandpass', 700, 2600, .9, .32, .07); nz(t + .05, .3, 'highpass', 3000, null, .5, .06, .05); },
     land() { if (!on()) return; const t = ac.currentTime; nz(t, .14, 'lowpass', 500, 200, .7, .35, .008); },
     rustle() { if (!on()) return; const t = ac.currentTime; nz(t, .18, 'bandpass', 1800, 3500, 1.2, .07, .03); },
-    peel() { if (!on()) return; const t = ac.currentTime;
-      const g = nz(t, .32, 'bandpass', 1600, 6500, 2.2, .26, .02);
-      for (let i = 1; i < 18; i++) g.gain.setValueAtTime(.05 + Math.random() * .22 * (1 - i / 18), t + i * .016);
-      g.gain.exponentialRampToValueAtTime(.0001, t + .32); },
+    // sticker peel: a sticky crackle that rises as the vinyl lifts off the paper
+    peel(dur = .34) { if (!on()) return; const t = ac.currentTime;
+      nz(t, dur, 'bandpass', 900, 3200, 1.4, .10, .05);
+      const n = 34;
+      for (let i = 0; i < n; i++) {
+        const ti = t + dur * Math.pow(i / n, 1.25) + Math.random() * .008;
+        const f = 1800 + 4200 * (i / n) + Math.random() * 900;
+        nz(ti, .007 + Math.random() * .012, 'highpass', f, null, .9, (.05 + Math.random() * .16) * (1 - .55 * i / n), .002);
+      }
+      nz(t + dur * .92, .05, 'bandpass', 2600, null, 2, .08, .004); },
+    // sticker press-down: a smooth rolling swish, then a soft pat
     stick() { if (!on()) return; const t = ac.currentTime;
-      tone(210, t, .11, .45, 'sine', 70); nz(t, .05, 'lowpass', 1400, null, .7, .25, .004); },
+      nz(t, .24, 'bandpass', 3200, 900, 1.1, .05, .06);
+      tone(190, t + .16, .12, .38, 'sine', 70); nz(t + .16, .05, 'lowpass', 1300, null, .7, .2, .004); },
+    // continuous paper rustle while a page is being dragged
+    rustleStart() { if (!on() || this._r) return; const t = ac.currentTime;
+      const s = ac.createBufferSource(); s.buffer = noise; s.loop = true;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .8; f.frequency.value = 1600;
+      const h = ac.createBiquadFilter(); h.type = 'highshelf'; h.frequency.value = 4000; h.gain.value = 6;
+      const g = ac.createGain(); g.gain.value = .0001;
+      s.connect(f); f.connect(h); h.connect(g); g.connect(ac.destination); s.start(t, Math.random());
+      this._r = {s, f, g}; },
+    rustleSet(speed) { const r = this._r; if (!r) return; const t = ac.currentTime, v = Math.min(1, speed);
+      r.g.gain.setTargetAtTime(.0001 + .16 * Math.pow(v, .8), t, .04);
+      r.f.frequency.setTargetAtTime(1200 + 2600 * v, t, .05); },
+    rustleStop() { const r = this._r; if (!r) return; this._r = null; const t = ac.currentTime;
+      r.g.gain.setTargetAtTime(.0001, t, .05); r.s.stop(t + .3); },
     tap() { if (!on()) return; tone(880, ac.currentTime, .06, .07, 'triangle'); },
     sparkle() { if (!on()) return; const t = ac.currentTime;   // "ding-dong" cabin chime
       tone(1175, t, .9, .16, 'sine'); tone(2350, t, .4, .03, 'sine'); tone(932, t + .38, 1.1, .16, 'sine'); tone(1864, t + .38, .45, .03, 'sine'); },
@@ -425,16 +448,33 @@ function rng(str) {
   for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
   return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
 }
-const WASHI = [
-  'repeating-linear-gradient(90deg,#e0533d 0 10px,#fff 10px 14px,#22426a 14px 24px,#fff 24px 28px)',
-  'repeating-linear-gradient(-45deg,#7fb3d9 0 6px,#cfe4f3 6px 12px)',
-  'radial-gradient(#fff 22%,transparent 25%) 0 0/11px 11px,#7fb3d9',
-  'repeating-linear-gradient(90deg,#f4cf62 0 9px,#2b2b2b 9px 18px)',
-  'repeating-linear-gradient(45deg,#f2a7a0 0 7px,#f8d0c9 7px 14px)',
-  'radial-gradient(#fff 22%,transparent 25%) 0 0/11px 11px,#8fc1b5',
-  'repeating-linear-gradient(90deg,#f4cf62 0 9px,#f9e4a6 9px 18px)',
-  'radial-gradient(#e07a5f 20%,transparent 23%) 0 0/13px 13px,#f6e3cb'
+/* shared paper assets: drawn once on canvas so the page DOM and the page-curl textures match exactly */
+function tileCanvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+function diagTile(c1, c2, w, flip) {
+  const sz = Math.round(w * 2 * Math.SQRT2);
+  return tileCanvas(sz, sz, (x) => {
+    x.fillStyle = c2; x.fillRect(0, 0, sz, sz); x.fillStyle = c1;
+    if (flip) { x.translate(sz, 0); x.scale(-1, 1); }
+    for (let k = 0; k <= 2; k++) { const o = k * sz; x.beginPath(); x.moveTo(o, 0); x.lineTo(o + sz / 2, 0); x.lineTo(o + sz / 2 - sz, sz); x.lineTo(o - sz, sz); x.closePath(); x.fill(); }
+  });
+}
+function dotTile(bg, dot, sz, r) { return tileCanvas(sz, sz, x => { x.fillStyle = bg; x.fillRect(0, 0, sz, sz); x.fillStyle = dot; x.beginPath(); x.arc(sz / 2, sz / 2, r, 0, 7); x.fill(); }); }
+const WASHI_TILES = [
+  tileCanvas(28, 8, x => [['#e0533d', 0, 10], ['#fff', 10, 4], ['#22426a', 14, 10], ['#fff', 24, 4]].forEach(([c, a, w]) => { x.fillStyle = c; x.fillRect(a, 0, w, 8); })),
+  diagTile('#7fb3d9', '#cfe4f3', 6, false),
+  dotTile('#7fb3d9', '#fff', 11, 2.5),
+  tileCanvas(18, 8, x => { x.fillStyle = '#f4cf62'; x.fillRect(0, 0, 9, 8); x.fillStyle = '#2b2b2b'; x.fillRect(9, 0, 9, 8); }),
+  diagTile('#f2a7a0', '#f8d0c9', 7, true),
+  dotTile('#f6e3cb', '#e07a5f', 13, 2.7)
 ];
+const WASHI_URL = WASHI_TILES.map(c => c.toDataURL());
+const NOISE_TILE = tileCanvas(160, 160, (x, w, h) => {
+  const id = x.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) { const a = Math.random(); id.data[i * 4] = 90; id.data[i * 4 + 1] = 64; id.data[i * 4 + 2] = 38; id.data[i * 4 + 3] = a * a * a * 40; }
+  x.putImageData(id, 0, 0);
+});
+document.documentElement.style.setProperty('--noise', `url(${NOISE_TILE.toDataURL()})`);
+const washiBg = i => `background:url(${WASHI_URL[i]})`;
 const PLANE_PATH = 'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z';
 const PLANE = c => `<svg viewBox="0 0 24 24"><path d="${PLANE_PATH}" fill="${c}"/></svg>`;
 const DOODLES = {
@@ -451,6 +491,23 @@ const WINGS_SVG = `<svg viewBox="0 0 200 50"><g fill="#ffd96a" stroke="#b8862b" 
 const STAR_SVG = c => `<svg viewBox="0 0 40 40"><path d="M20 3l5 10.6 11.6 1.3-8.7 7.8 2.5 11.4L20 28.2 9.6 34.1l2.5-11.4L3.4 14.9 15 13.6z" fill="${c}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
 function pageNumber(id) { return id.startsWith('p') ? +id.slice(1) : null; }
+function pageSpec(id, side) {
+  const r = rng(id + 'decor'), n = pageNumber(id) || 0;
+  const sp = {id, side, n, paper: n % 3 === 0 ? 'kraft' : 'cream', pat: ['', 'dots', 'map', 'grid', '', 'map'][Math.floor(r() * 6)]};
+  if (r() < .6) {
+    const y1 = 20 + r() * 60, y2 = 20 + r() * 60, cy = Math.min(y1, y2) - 10 - r() * 15;
+    const [xa, xb] = side === 'back' ? [88, 12] : [12, 88];
+    const px = .25 * xa + .5 * 50 + .25 * xb, py = .25 * y1 + .5 * cy + .25 * y2;
+    const ang = Math.atan2((y2 - cy) - (cy - y1), (xb - 50) - (50 - xa)) / DEG + 90;
+    sp.route = {xa, xb, y1, y2, cy, px, py, ang};
+  }
+  const corners = ['tl', 'tr', 'bl', 'br'].sort(() => r() - .5);
+  const nw = r() < .55 ? 1 : 2;
+  sp.washi = []; for (let i = 0; i < nw; i++) sp.washi.push({c: corners[i], t: Math.floor(r() * WASHI_TILES.length)});
+  const dk = Object.keys(DOODLES);
+  sp.doodle = {k: dk[Math.floor(r() * dk.length)], c: corners[nw], rot: Math.round(r() * 40 - 20)};
+  return sp;
+}
 function decorHTML(id, side) {
   if (id === 'cover') return `<div class="paper cover"><div class="stitch"></div><div class="band"></div>
       <div class="wings">${WINGS_SVG}</div>
@@ -463,35 +520,23 @@ function decorHTML(id, side) {
   let html = '';
   const r = rng(id + 'decor');
   if (id === 'inside') {
-    html = `<div class="paper kraft"></div><div class="washi tl" style="background:${WASHI[1]}"></div><div class="washi br" style="background:${WASHI[2]}"></div>
+    html = `<div class="paper kraft"></div><div class="washi tl" style="${washiBg(1)}"></div><div class="washi br" style="${washiBg(2)}"></div>
       <div class="nameplate"><div class="bphead">${PLANE('#fff')} BOARDING PASS</div>
         <div class="npbody"><p>PASSENGER</p><b>Lyzal</b></div>
         <div class="nprow"><span>FROM<br><b>HOME</b></span><span>TO<br><b>EVERYWHERE</b></span><span>CLASS<br><b>FIRST</b></span></div></div>`;
   } else if (id === 'endpaper') {
-    html = `<div class="paper kraft"></div><div class="washi tr" style="background:${WASHI[4]}"></div>
+    html = `<div class="paper kraft"></div><div class="washi tr" style="${washiBg(4)}"></div>
       <div class="endnote"><p>Ready for more adventures?</p><button class="addpages" data-addpages>✈️ Add 2 more pages</button></div>`;
   } else {
-    const n = pageNumber(id) || 0;
-    const kind = n % 3 === 0 ? 'kraft' : 'cream';
-    const pat = ['', 'dots', 'map', 'grid', '', 'map'][Math.floor(r() * 6)];
-    html = `<div class="paper ${kind} ${pat}"></div>`;
-    if (r() < .6) {   // dashed flight route with a little plane
-      const y1 = 20 + r() * 60, y2 = 20 + r() * 60, cy = Math.min(y1, y2) - 10 - r() * 15;
-      const flip = side === 'back';
-      const [xa, xb] = flip ? [88, 12] : [12, 88];
-      const t = .5, px = (1-t)*(1-t)*xa + 2*(1-t)*t*50 + t*t*xb, py = (1-t)*(1-t)*y1 + 2*(1-t)*t*cy + t*t*y2;
-      const ang = Math.atan2((y2 - cy) - (cy - y1), (xb - 50) - (50 - xa)) / DEG + 90;
-      html += `<div class="route"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${xa} ${y1} Q50 ${cy} ${xb} ${y2}" fill="none" stroke="#6f93b5" stroke-width=".5" stroke-dasharray="1.6 1.4" vector-effect="non-scaling-stroke" style="stroke-width:1.5px"/></svg>
-        <div style="position:absolute;left:${px}%;top:${py}%;width:6%;transform:translate(-50%,-50%) rotate(${ang}deg)">${PLANE('#6f93b5')}</div></div>`;
-    }
-    const corners = ['tl', 'tr', 'bl', 'br'].sort(() => r() - .5);
-    const nw = r() < .55 ? 1 : 2;
-    for (let i = 0; i < nw; i++) html += `<div class="washi ${corners[i]}" style="background:${WASHI[Math.floor(r() * WASHI.length)]}"></div>`;
-    const dk = Object.keys(DOODLES); const d = dk[Math.floor(r() * dk.length)];
-    const c = corners[nw];
-    const pos = {tl: 'top:6%;left:7%', tr: 'top:6%;right:7%', bl: 'bottom:8%;left:8%', br: 'bottom:8%;right:8%'}[c];
-    html += `<div class="doodle" style="${pos};transform:rotate(${(r() * 40 - 20).toFixed(0)}deg)">${DOODLES[d]}</div>`;
-    if (n) html += `<div class="pnum">${n}</div>`;
+    const sp = pageSpec(id, side);
+    html = `<div class="paper ${sp.paper} ${sp.pat}"></div>`;
+    if (sp.route) { const R = sp.route;
+      html += `<div class="route"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${R.xa} ${R.y1} Q50 ${R.cy} ${R.xb} ${R.y2}" fill="none" stroke="#6f93b5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="stroke-width:1.5px"/></svg>
+        <div style="position:absolute;left:${R.px}%;top:${R.py}%;width:6%;transform:translate(-50%,-50%) rotate(${R.ang}deg)">${PLANE('#6f93b5')}</div></div>`; }
+    sp.washi.forEach(w => html += `<div class="washi ${w.c}" style="${washiBg(w.t)}"></div>`);
+    const pos = {tl: 'top:6%;left:7%', tr: 'top:6%;right:7%', bl: 'bottom:8%;left:8%', br: 'bottom:8%;right:8%'}[sp.doodle.c];
+    html += `<div class="doodle" style="${pos};transform:rotate(${sp.doodle.rot}deg)">${DOODLES[sp.doodle.k]}</div>`;
+    if (sp.n) html += `<div class="pnum">${sp.n}</div>`;
   }
   return html + '<div class="gutter"></div><div class="edge"></div>';
 }
@@ -512,7 +557,7 @@ function buildBook() {
 function buildFace(id, side) {
   const f = document.createElement('div'); f.className = 'face ' + side; f.dataset.page = id;
   f.innerHTML = decorHTML(id, side) + '<div class="stickers"></div><div class="shade"></div>';
-  faceEls[id] = f; renderStickers(id);
+  faceEls[id] = f; pageSide[id] = side; renderStickers(id);
   return f;
 }
 function renderStickers(pageId) {
@@ -521,6 +566,7 @@ function renderStickers(pageId) {
   Object.entries(state.place).filter(([id, pl]) => pl.page === pageId && stickers.has(id))
     .sort((a, b) => a[1].z - b[1].z).forEach(([id, pl]) => layer.append(stickerEl(id, pl)));
   if (pageId === 'cover') updateCoverCount();
+  schedulePrewarm();
 }
 function stickerEl(id, pl) {
   const st = stickers.get(id); const el = document.createElement('div');
@@ -564,6 +610,7 @@ function updateLeaves() {
   sl.style.left = (-thick(p)) + 'px'; sl.style.right = 'auto';
   $('#prevBtn').disabled = p === 0; $('#nextBtn').disabled = p === n;
   cast.style.opacity = 0;
+  schedulePrewarm();
 }
 
 /* ---------------- layout ---------------- */
@@ -586,12 +633,337 @@ function setTray(open) {
   setTimeout(renderSel, 400);
 }
 
-/* ---------------- page turning with spring physics ---------------- */
+/* ================= Paper-curl engine (WebGL) =================
+   A sheet (page or sticker) is a fine mesh. Past the curl axis it wraps around
+   a cylinder of radius r and then lies flipped over, like real paper.
+   Front/back faces are textured, lit by the curl angle, faintly see-through,
+   and cast a soft shadow that grows with how high the paper is lifted. */
+function createCurl(canvas) {
+  const gl = canvas.getContext('webgl', {premultipliedAlpha: true, alpha: true, antialias: true});
+  if (!gl) return {ok: false};
+  const VS = `precision highp float;
+attribute vec2 aUV;
+uniform vec2 uSize, uA0, uN, uT; uniform vec4 uM; uniform float uR, uMode, uShadowK, uLift;
+varying vec2 vUV; varying float vTh, vD, vZ;
+void main(){
+  vec2 p = aUV*uSize; float d = dot(p-uA0,uN); float PI=3.14159265;
+  float dd=d, z=0.0, th=0.0;
+  if(d>0.0){ if(d<PI*uR){ th=d/uR; dd=uR*sin(th); z=uR*(1.0-cos(th)); } else { th=PI; dd=-(d-PI*uR); z=2.0*uR; } }
+  vec2 q = p + (dd-d)*uN;
+  vec2 o = vec2(uM.x*q.x + uM.z*q.y, uM.y*q.x + uM.w*q.y) + uT;
+  if(uMode>0.5) o += (vec2(0.35,0.6)*z + vec2(0.45,1.0)*uLift + vec2(1.0,2.0)) * uShadowK;
+  gl_Position = vec4(o.x/CW*2.0-1.0, 1.0-o.y/CH*2.0, 0.5-0.45*z/(2.0*uR+0.001), 1.0);
+  vUV=aUV; vTh=th; vD=d; vZ=z;
+}`;
+  const FS = `precision highp float;
+uniform sampler2D uTexA, uTexB; uniform float uTexMirror, uBSame, uR, uMode, uFlip, uShadowA, uAlpha;
+varying vec2 vUV; varying float vTh, vD, vZ;
+float lum(vec4 c){ return dot(c.rgb/max(c.a,0.001), vec3(.299,.587,.114)); }
+void main(){
+  vec2 uvA = vec2(uTexMirror>0.5 ? 1.0-vUV.x : vUV.x, vUV.y);
+  vec2 uvB = uBSame>0.5 ? uvA : vec2(1.0-uvA.x, vUV.y);
+  vec4 a = texture2D(uTexA, uvA);
+  if(uMode>0.5){ gl_FragColor = vec4(0.0,0.0,0.0, uShadowA*a.a*uAlpha); return; }
+  bool front = gl_FrontFacing; if(uFlip>0.5) front = !front;
+  vec4 b = texture2D(uTexB, uvB);
+  float c = cos(vTh); vec4 col; float s;
+  if(front){ col = a; col.rgb *= 1.0 - 0.10*(1.0-lum(b))*b.a;
+    s = 0.60 + 0.40*max(c,0.0) + 0.10*pow(max(0.0,cos(vTh-0.5)),14.0);
+    if(vD<0.0) s *= 1.0 - 0.18*smoothstep(-1.6*uR-1.0, 0.0, vD);
+  } else { col = b; col.rgb *= 1.0 - 0.10*(1.0-lum(a))*a.a;
+    s = 0.64 + 0.36*max(-c,0.0) + 0.18*pow(max(0.0,cos(vTh-2.4)),10.0);
+  }
+  if(col.a < 0.01) discard;
+  gl_FragColor = vec4(col.rgb*s, col.a) * uAlpha;
+}`;
+  const QVS = `attribute vec2 aP; void main(){ gl_Position = vec4(aP,0.0,1.0); }`;
+  const QFS = `precision highp float;
+uniform vec2 uSize, uA0, uN, uT, uCanvas; uniform vec4 uMi; uniform float uR, uDpr, uStrength;
+void main(){
+  vec2 o = vec2(gl_FragCoord.x/uDpr, uCanvas.y - gl_FragCoord.y/uDpr) - uT;
+  vec2 q = vec2(uMi.x*o.x + uMi.z*o.y, uMi.y*o.x + uMi.w*o.y);
+  if(q.x<0.0||q.x>uSize.x||q.y<0.0||q.y>uSize.y){ gl_FragColor=vec4(0.0); return; }
+  float d = dot(q-uA0,uN);
+  float a = d < uR ? 0.0 : uStrength*exp(-(d-uR)/(uR*0.8+10.0));
+  gl_FragColor = vec4(0.0,0.0,0.0,a);
+}`;
+  function prog(vs, fs) {
+    const mk = (t, src) => { const sh = gl.createShader(t); gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+    return {p, u};
+  }
+  let P, Q, cwCh = '';
+  const mesh = gl.createBuffer(), idx = gl.createBuffer(), quad = gl.createBuffer();
+  const GX = 44, GY = 56; let nIdx = 0;
+  function build(cw, ch) {
+    const key = cw + 'x' + ch; if (key === cwCh) return; cwCh = key;
+    P = prog(VS.replace(/CW/g, cw.toFixed(1)).replace(/CH/g, ch.toFixed(1)), FS);
+  }
+  try {
+    Q = prog(QVS, QFS);
+    const v = [], ix = [];
+    for (let j = 0; j <= GY; j++) for (let i = 0; i <= GX; i++) v.push(i / GX, j / GY);
+    for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) { const a = j * (GX + 1) + i, b = a + 1, c = a + GX + 1, d = c + 1; ix.push(a, b, c, b, d, c); }
+    nIdx = ix.length;
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    build(100, 100);
+  } catch (e) { console.warn('WebGL curl unavailable', e); return {ok: false}; }
+  function newTex() { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+    return t; }
+  function upload(t, src) { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); }
+  function size(cw, ch) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(cw * dpr), H = Math.round(ch * dpr);
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
+    build(cw, ch); gl.viewport(0, 0, W, H); return W / cw;
+  }
+  function clear() { gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+  // o: {cw,ch, sheets:[{texA,texB,W,H,A0,n,r,M,T,texMirror,bSame,shadowA,lift,quadA,alpha}]}
+  function draw(o) {
+    const dpr = size(o.cw, o.ch); clear();
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (const sh of o.sheets) {
+      const [a, b, c, d] = sh.M, det = a * d - b * c;
+      if (sh.quadA > 0) {
+        gl.disable(gl.DEPTH_TEST); gl.useProgram(Q.p);
+        gl.bindBuffer(gl.ARRAY_BUFFER, quad); const l = gl.getAttribLocation(Q.p, 'aP'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+        const u = Q.u; gl.uniform2f(u.uSize, sh.W, sh.H); gl.uniform2f(u.uA0, sh.A0.x, sh.A0.y); gl.uniform2f(u.uN, sh.n.x, sh.n.y);
+        gl.uniform2f(u.uT, sh.T[0], sh.T[1]); gl.uniform2f(u.uCanvas, o.cw, o.ch); gl.uniform4f(u.uMi, d / det, -b / det, -c / det, a / det);
+        gl.uniform1f(u.uR, sh.r); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uStrength, sh.quadA);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      gl.useProgram(P.p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh); const l = gl.getAttribLocation(P.p, 'aUV'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx);
+      const u = P.u;
+      gl.uniform2f(u.uSize, sh.W, sh.H); gl.uniform2f(u.uA0, sh.A0.x, sh.A0.y); gl.uniform2f(u.uN, sh.n.x, sh.n.y);
+      gl.uniform4f(u.uM, a, b, c, d); gl.uniform2f(u.uT, sh.T[0], sh.T[1]); gl.uniform1f(u.uR, Math.max(.3, sh.r));
+      gl.uniform1f(u.uTexMirror, sh.texMirror ? 1 : 0); gl.uniform1f(u.uBSame, sh.bSame ? 1 : 0);
+      gl.uniform1f(u.uFlip, det > 0 ? 1 : 0); gl.uniform1f(u.uAlpha, sh.alpha == null ? 1 : sh.alpha);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.texA); gl.uniform1i(u.uTexA, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, sh.texB); gl.uniform1i(u.uTexB, 1);
+      if (sh.shadowA > 0) {   // soft shadow: a few offset passes
+        gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.uMode, 1); gl.uniform1f(u.uLift, sh.lift || 0);
+        [[.55, .4], [.8, .35], [1.1, .25]].forEach(([k, w]) => { gl.uniform1f(u.uShadowK, k); gl.uniform1f(u.uShadowA, sh.shadowA * w); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0); });
+      }
+      gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+      gl.uniform1f(u.uMode, 0); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);
+    }
+  }
+  return {ok: true, newTex, upload, draw, clear, del: t => gl.deleteTexture(t)};
+}
+// curl geometry: corner C pulled to P. Returns axis point, normal and radius.
+function curlGeom(C, P, rMax, minR) {
+  const dx = C.x - P.x, dy = C.y - P.y, D = Math.hypot(dx, dy);
+  if (D < .4) return {A0: {x: C.x + 1, y: C.y}, n: {x: 1, y: 0}, r: .3};
+  const n = {x: dx / D, y: dy / D};
+  const r = Math.max(minR || .3, Math.min(rMax, D * .42));
+  const dc = (D + Math.PI * r) / 2;
+  return {A0: {x: C.x - dc * n.x, y: C.y - dc * n.y}, n, r};
+}
+
+/* ----- page textures (drawn to match the DOM pages) ----- */
+const DOODLE_IMG = {};
+for (const k in DOODLES) { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(DOODLES[k].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" ')); DOODLE_IMG[k] = im; }
+const PLANE_P2D = typeof Path2D !== 'undefined' ? new Path2D(PLANE_PATH) : null;
+let fontVer = 0;
+function drawPageTexture(id, side) {
+  const W = pw, H = ph, k = Math.min(1.6, Math.max(1, (window.devicePixelRatio || 1)), 2400 / H);
+  const c = newCanvas(W * k, H * k), x = c.getContext('2d'); x.scale(k, k);
+  let complete = true;
+  const R = 10; x.save(); x.beginPath();
+  if (side === 'front') { x.moveTo(0, 0); x.lineTo(W - R, 0); x.arcTo(W, 0, W, R, R); x.lineTo(W, H - R); x.arcTo(W, H, W - R, H, R); x.lineTo(0, H); }
+  else { x.moveTo(W, 0); x.lineTo(R, 0); x.arcTo(0, 0, 0, R, R); x.lineTo(0, H - R); x.arcTo(0, H, R, H, R); x.lineTo(W, H); }
+  x.closePath(); x.clip();
+  const sp = pageSpec(id, side);
+  x.fillStyle = sp.paper === 'kraft' ? '#e8d3ae' : '#f8f0de'; x.fillRect(0, 0, W, H);
+  x.fillStyle = x.createPattern(NOISE_TILE, 'repeat'); x.fillRect(0, 0, W, H);
+  // background pattern inside 6% / 7% inset
+  const ix = W * .07, iy = H * .06, iw = W - 2 * ix, ih = H - 2 * iy;
+  x.save(); x.beginPath(); x.rect(ix, iy, iw, ih); x.clip();
+  if (sp.pat === 'dots') { const g = W * .05; x.fillStyle = 'rgba(120,90,60,.22)'; for (let yy = iy + g / 2; yy < iy + ih; yy += g) for (let xx = ix + g / 2; xx < ix + iw; xx += g) { x.beginPath(); x.arc(xx, yy, 1.2, 0, 7); x.fill(); } }
+  const grid = (g, col) => { x.fillStyle = col; for (let yy = iy; yy < iy + ih; yy += g) x.fillRect(ix, yy, iw, 1); for (let xx = ix; xx < ix + iw; xx += g) x.fillRect(xx, iy, 1, ih); };
+  if (sp.pat === 'grid') grid(W * .055, 'rgba(100,135,170,.13)');
+  if (sp.pat === 'map') { grid(W * .11, 'rgba(100,135,170,.09)'); x.lineWidth = 1;
+    [[.18, .16], [.3, .14]].forEach(([rr, a]) => { x.strokeStyle = `rgba(100,135,170,${a})`; x.beginPath(); x.arc(ix + iw / 2, iy + ih / 2, W * rr, 0, 7); x.stroke(); }); }
+  x.restore();
+  if (sp.route) { const Rt = sp.route; x.save(); x.globalAlpha = .75; x.strokeStyle = '#6f93b5'; x.lineWidth = 1.5; x.setLineDash([3, 3]);
+    x.beginPath(); x.moveTo(Rt.xa * W / 100, Rt.y1 * H / 100); x.quadraticCurveTo(50 * W / 100, Rt.cy * H / 100, Rt.xb * W / 100, Rt.y2 * H / 100); x.stroke();
+    if (PLANE_P2D) { const s = W * .06 / 24; x.translate(Rt.px * W / 100, Rt.py * H / 100); x.rotate(Rt.ang * DEG); x.scale(s, s); x.translate(-12, -12); x.fillStyle = '#6f93b5'; x.fill(PLANE_P2D); }
+    x.restore(); }
+  for (const w of sp.washi) {
+    const ww = W * .34, wh = W * .075;
+    const bx = w.c[1] === 'l' ? -.06 * W : W + .06 * W - ww, by = w.c[0] === 't' ? .025 * H : H - .025 * H - wh;
+    const ang = {tl: -36, tr: 36, bl: 36, br: -36}[w.c];
+    x.save(); x.translate(bx + ww / 2, by + wh / 2); x.rotate(ang * DEG); x.translate(-ww / 2, -wh / 2);
+    const pts = [[0, 8], [3, 0], [6, 10], [9, 0], [100, 0], [97, 12], [100, 25], [97, 38], [100, 50], [97, 63], [100, 76], [97, 88], [100, 100], [94, 92], [91, 100], [0, 100], [3, 88], [0, 76], [3, 63], [0, 50], [3, 38], [0, 25], [3, 12]];
+    x.beginPath(); pts.forEach(([px, py], i) => x[i ? 'lineTo' : 'moveTo'](px * ww / 100, py * wh / 100)); x.closePath();
+    x.shadowColor = 'rgba(0,0,0,.12)'; x.shadowBlur = 2; x.shadowOffsetY = 1;
+    x.globalAlpha = .86; x.fillStyle = x.createPattern(WASHI_TILES[w.t], 'repeat'); x.fill(); x.restore();
+  }
+  { const d = sp.doodle, im = DOODLE_IMG[d.k], dw = W * .13;
+    const dx = d.c[1] === 'l' ? (d.c[0] === 't' ? .07 : .08) * W : W - (d.c[0] === 't' ? .07 : .08) * W - dw;
+    const dy = d.c[0] === 't' ? .06 * H : H - .08 * H - dw;
+    if (im.complete && im.naturalWidth) { x.save(); x.globalAlpha = .55; x.translate(dx + dw / 2, dy + dw / 2); x.rotate(d.rot * DEG); x.drawImage(im, -dw / 2, -dw / 2, dw, dw); x.restore(); } else complete = false; }
+  if (sp.n) { const fs = W * .045; x.font = `500 ${fs}px Caveat, cursive`; const tw = x.measureText(String(sp.n)).width;
+    const bw = tw + W * .07, bh = fs * 1.25, bx = side === 'front' ? W - W * .06 - bw : W * .06, by = H - H * .026 - bh;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.1)'; x.shadowBlur = 2; x.shadowOffsetY = 1; x.fillStyle = '#fff';
+    x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 6) : x.rect(bx, by, bw, bh); x.fill(); x.restore();
+    x.strokeStyle = '#b9cde0'; x.lineWidth = 1.5; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 6) : x.rect(bx, by, bw, bh); x.stroke();
+    x.fillStyle = '#5d7c99'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(sp.n), bx + bw / 2, by + bh / 2 + 1); }
+  // spine + edge shading
+  let g = side === 'front' ? x.createLinearGradient(0, 0, W * .18, 0) : x.createLinearGradient(W, 0, W - W * .18, 0);
+  g.addColorStop(0, 'rgba(70,45,20,.32)'); g.addColorStop(.3, 'rgba(70,45,20,.10)'); g.addColorStop(1, 'rgba(70,45,20,0)');
+  x.fillStyle = g; side === 'front' ? x.fillRect(0, 0, W * .18, H) : x.fillRect(W - W * .18, 0, W * .18, H);
+  g = side === 'front' ? x.createLinearGradient(W, 0, W * .95, 0) : x.createLinearGradient(0, 0, W * .05, 0);
+  g.addColorStop(0, 'rgba(70,45,20,.12)'); g.addColorStop(1, 'rgba(70,45,20,0)');
+  x.fillStyle = g; side === 'front' ? x.fillRect(W * .95, 0, W * .05, H) : x.fillRect(0, 0, W * .05, H);
+  // stickers
+  Object.entries(state.place).filter(([sid, pl]) => pl.page === id && stickers.has(sid)).sort((a, b) => a[1].z - b[1].z).forEach(([sid, pl]) => {
+    const st = stickers.get(sid), im = stickerImg(st);
+    const w = pl.s * W, h = w * st.h / st.w;
+    x.save(); x.translate(pl.x * W, pl.y * H); x.rotate(pl.r * DEG);
+    if (im.complete && im.naturalWidth) { x.save(); x.shadowColor = 'rgba(60,35,15,.34)'; x.shadowBlur = 7; x.shadowOffsetY = 3; x.drawImage(im, -w / 2, -h / 2, w, h); x.restore(); } else complete = false;
+    if (pl.label !== false) { const fs = W * .045; x.fillStyle = '#5a3f2c'; x.textAlign = 'center'; x.textBaseline = 'top';
+      x.font = `700 ${fs}px Caveat, cursive`; x.fillText(st.name, 0, h / 2 + 4);
+      x.globalAlpha = .7; x.font = `500 ${fs * .68}px Caveat, cursive`; x.fillText(fmtDate(st.created), 0, h / 2 + 4 + fs * .95); }
+    x.restore();
+  });
+  x.restore();
+  return {canvas: c, complete};
+}
+function stickerImg(st) { if (!st.img) { st.img = new Image(); st.img.src = st.url; } return st.img; }
+
+/* texture cache for the pages that can be turned next */
+const TEX = new Map();
+function texKey(id) {
+  const pls = Object.entries(state.place).filter(([, pl]) => pl.page === id).map(([sid, pl]) => [sid, pl, stickers.get(sid) && stickers.get(sid).name]);
+  return pw + 'x' + ph + ':' + fontVer + ':' + JSON.stringify(pls);
+}
+function ensureTex(id) {
+  const side = pageSide[id] || 'front'; let e = TEX.get(id); const key = texKey(id);
+  if (e && e.key === key) return e.tex;
+  const {canvas, complete} = drawPageTexture(id, side);
+  if (!e) { e = {tex: PageCurl.newTex()}; TEX.set(id, e); }
+  PageCurl.upload(e.tex, canvas); e.key = complete ? key : 'stale';
+  return e.tex;
+}
+let prewarmT = null;
+function schedulePrewarm() {
+  if (!PageCurl.ok) return;
+  clearTimeout(prewarmT);
+  prewarmT = setTimeout(() => {
+    if (turn) return;
+    const ids = [];
+    if (isSoft(state.p)) ids.push(state.leaves[state.p].f, state.leaves[state.p].b);
+    if (isSoft(state.p - 1)) ids.push(state.leaves[state.p - 1].b, state.leaves[state.p - 1].f);
+    for (const [id, e] of TEX) if (!ids.includes(id)) { PageCurl.del(e.tex); TEX.delete(id); }
+    let i = 0; const next = () => { if (turn || i >= ids.length) return; ensureTex(ids[i++]); setTimeout(next, 30); }; next();
+  }, 140);
+}
+
+/* ---------------- page turning ---------------- */
+const curlCv = $('#curl');
+const PageCurl = createCurl(curlCv);
+const pageSide = {};
 let turn = null;
+function isSoft(leaf) { return PageCurl.ok && leaf > 0 && leaf < N() - 1; }
+function frameOf(cx, cy, dir) {
+  const r = bookRect(), k = r.width / (2 * pw);
+  const X = (cx - r.left) / k, Y = (cy - r.top) / k;
+  return {x: dir > 0 ? X - pw : pw - X, y: Y};
+}
+function showLeavesAround(leaf) { leafEls.forEach((el, i) => { if (i >= leaf - 1 && i <= leaf + 2) el.style.display = ''; }); }
+
+/* --- soft (paper) pages --- */
+function startSoft(leaf, dir, G) {
+  deselect();
+  const W = pw, H = ph;
+  let cy = G ? G.y : H * .9;
+  if (G) cy = cy < H * .2 ? 0 : cy > H * .8 ? H : cy;    // grab near a corner = curl the corner
+  const C = {x: W, y: clamp(cy, 0, H)};
+  const lf = state.leaves[leaf];
+  turn = {kind: 'soft', leaf, dir, C, P: {...C}, V: {x: 0, y: 0}, F: G ? {...G} : {...C}, drag: !!G, start: dir > 0 ? 0 : 180,
+    texA: ensureTex(dir > 0 ? lf.f : lf.b), texB: ensureTex(dir > 0 ? lf.b : lf.f)};
+  showLeavesAround(leaf);
+  const MX = Math.round(pw * .1), MY = Math.round(ph * .32);
+  turn.MX = MX; turn.MY = MY;
+  Object.assign(curlCv.style, {left: -MX + 'px', top: -MY + 'px', display: 'block'});
+  renderSoft();
+  leafEls[leaf].style.visibility = 'hidden';
+  sfx.rustleStart();
+  softLoop();
+}
+function constrainP(P, C) {
+  const S = {x: 0, y: C.y}, dx = P.x - S.x, dy = P.y - S.y, L = Math.hypot(dx, dy);
+  if (L > pw) { P.x = S.x + dx * pw / L; P.y = S.y + dy * pw / L; }
+  P.y = clamp(P.y, -ph * .28, ph * 1.28);
+  return P;
+}
+function renderSoft() {
+  const t = turn, W = pw, H = ph;
+  const prog = clamp((W - t.P.x) / (2 * W), 0, 1);
+  const g = curlGeom(t.C, t.P, W * .16 * Math.pow(1 - prog, .55) + .3);
+  // never let the spine edge lift off
+  const ds = Math.max((0 - g.A0.x) * g.n.x + (0 - g.A0.y) * g.n.y, (0 - g.A0.x) * g.n.x + (H - g.A0.y) * g.n.y);
+  if (ds > 0) { g.A0.x += (ds + .5) * g.n.x; g.A0.y += (ds + .5) * g.n.y; }
+  const fade = 1 - Math.pow(prog, 3);
+  PageCurl.draw({cw: 2 * W + 2 * t.MX, ch: H + 2 * t.MY, sheets: [{
+    texA: t.texA, texB: t.texB, W, H, A0: g.A0, n: g.n, r: g.r,
+    M: [t.dir, 0, 0, 1], T: [W + t.MX, t.MY], texMirror: t.dir < 0, bSame: false,
+    shadowA: .22 * fade, lift: 0, quadA: .42 * fade}]});
+}
+function softLoop() {
+  let last = performance.now();
+  const step = now => {
+    const t = turn; if (!t || t.kind !== 'soft') return;
+    const dt = clamp((now - last) / 1000, .004, .033); last = now;
+    const ox = t.P.x, oy = t.P.y;
+    if (t.drag) {   // paper follows the finger with a tiny bit of lag
+      const k = 1 - Math.exp(-dt * 26);
+      t.P.x += (t.F.x - t.P.x) * k; t.P.y += (t.F.y - t.P.y) * k;
+    } else {        // released: spring to the finished (or original) position
+      const ax = 150 * (t.T.x - t.P.x) - 22 * t.V.x, ay = 150 * (t.T.y - t.P.y) - 22 * t.V.y;
+      t.P.x += (t.V.x += ax * dt) * dt; t.P.y += (t.V.y += ay * dt) * dt;
+    }
+    constrainP(t.P, t.C);
+    const vx = (t.P.x - ox) / dt, vy = (t.P.y - oy) / dt;
+    if (t.drag) { t.V.x = t.V.x * .6 + vx * .4; t.V.y = t.V.y * .6 + vy * .4; }
+    sfx.rustleSet(Math.hypot(vx, vy) / (pw * 2));
+    renderSoft();
+    if (!t.drag && Math.hypot(t.T.x - t.P.x, t.T.y - t.P.y) < 1.2 && Math.hypot(t.V.x, t.V.y) < 25) return finishTurn();
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function releaseSoft() {
+  const t = turn; t.drag = false;
+  let done = t.P.x < 0; if (t.V.x < -450) done = true; if (t.V.x > 450) done = false;
+  t.T = done ? {x: -pw, y: t.C.y} : {x: pw, y: t.C.y};
+  t.target = (t.dir > 0) === done ? 180 : 0;
+  if (done) sfx.flip(); else sfx.rustle();
+}
+function autoSoft(leaf, dir) {
+  startSoft(leaf, dir, null);
+  const t = turn; t.drag = false; t.P = {x: pw - 2, y: t.C.y}; t.V = {x: -pw * 3.4, y: -ph * 1.3};
+  t.T = {x: -pw, y: t.C.y}; t.target = dir > 0 ? 180 : 0;
+  sfx.flip();
+}
+
+/* --- hard covers (rigid board) --- */
 function startTurn(leaf, fromAngle) {
   deselect();
-  turn = {leaf, a: fromAngle, v: 0, target: null, drag: true};
-  leafEls.forEach((el, i) => { if (i >= leaf - 1 && i <= leaf + 2) el.style.display = ''; });
+  turn = {kind: 'hard', leaf, a: fromAngle, v: 0, target: null, drag: true};
+  showLeavesAround(leaf);
   renderTurn();
 }
 function renderTurn() {
@@ -618,6 +990,7 @@ function renderTurn() {
   book.classList.add('noanim'); book.style.transform = `translateX(${shift}px)`;
 }
 function releaseTurn() {
+  if (turn.kind === 'soft') return releaseSoft();
   const t = turn; t.drag = false;
   let fwd = t.a > 90; if (t.v > 320) fwd = true; if (t.v < -320) fwd = false;
   t.target = fwd ? 180 : 0;
@@ -644,11 +1017,14 @@ function finishTurn() {
   const t = turn; const flipped = (t.target === 180) !== (t.start === 180);
   state.p = t.target === 180 ? t.leaf + 1 : t.leaf;
   turn = null; book.classList.add('noanim'); updateLeaves(); book.offsetHeight; book.classList.remove('noanim');
+  if (t.kind === 'soft') { leafEls[t.leaf].style.visibility = ''; curlCv.style.display = 'none'; PageCurl.clear(); sfx.rustleStop(); }
   if (flipped) sfx.land();
   save();
 }
 function autoTurn(dir) {
   if (turn || gest) return;
+  const leaf = dir > 0 ? state.p : state.p - 1;
+  if (leaf >= 0 && leaf < N() && isSoft(leaf)) { autoSoft(leaf, dir); return; }
   if (dir > 0 && state.p < N()) { startTurn(state.p, 0); turn.start = 0; turn.drag = false; turn.target = 180; turn.v = 260; }
   else if (dir < 0 && state.p > 0) { startTurn(state.p - 1, 180); turn.start = 180; turn.drag = false; turn.target = 0; turn.v = -260; }
   else return;
@@ -674,7 +1050,7 @@ document.addEventListener('pointerdown', e => {
     if (gest.pointers.size === 2) beginTransform();
     return;
   }
-  if (gest || turn) return;
+  if (gest || turn || sdrag) return;
   const tgt = e.target;
   if (tgt.closest('#modal,#topbar,.menu,button,input')) return;
   if (tgt.closest('#selHandle')) { beginHandle(e); return; }
@@ -713,12 +1089,19 @@ window.addEventListener('pointermove', e => {
     const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
     if (!g.turning) {
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-        if (g.side === 'R' && dx < 0 && state.p < N()) { startTurn(state.p, 0); turn.start = 0; g.off = 1 - (g.sx - g.spine) / g.half; g.turning = true; }
-        else if (g.side === 'L' && dx > 0 && state.p > 0) { startTurn(state.p - 1, 180); turn.start = 180; g.off = -1 - (g.sx - g.spine) / g.half; g.turning = true; }
-        else return;
-        sfx.rustle(); g.lt = performance.now(); g.la = turn.a;
+        const dir = g.side === 'R' && dx < 0 && state.p < N() ? 1 : g.side === 'L' && dx > 0 && state.p > 0 ? -1 : 0;
+        if (!dir) return;
+        const leaf = dir > 0 ? state.p : state.p - 1;
+        g.turning = true;
+        if (isSoft(leaf)) { startSoft(leaf, dir, frameOf(g.sx, g.sy, dir)); }
+        else {
+          startTurn(leaf, dir > 0 ? 0 : 180); turn.start = dir > 0 ? 0 : 180;
+          g.off = (dir > 0 ? 1 : -1) - (g.sx - g.spine) / g.half;
+          sfx.rustle(); g.lt = performance.now(); g.la = turn.a;
+        }
       } else return;
     }
+    if (turn.kind === 'soft') { turn.F = frameOf(e.clientX, e.clientY, turn.dir); return; }
     const rel = clamp((e.clientX - g.spine) / g.half + g.off, -1, 1);
     const a = Math.acos(rel) / DEG;
     const now = performance.now(), dt = Math.max(.008, (now - g.lt) / 1000);
@@ -764,7 +1147,7 @@ function defaultS(st) {
   if (a * s * pw > .5 * ph) s = .5 * ph / (a * pw);
   return clamp(s, .12, .6);
 }
-function beginDrag() {
+function beginDragDOM() {
   const g = gest; g.mode = 'drag'; deselect();
   const st = stickers.get(g.id);
   let cx, cy, w, rot = 0;
@@ -791,7 +1174,7 @@ function beginDrag() {
     g.offX = 0; g.offY = 0; g.w = bw; g.tiltX = 14; g.tiltY = 0;
     requestAnimationFrame(() => fl.style.width = bw + 'px');
   }
-  moveDrag(g.sx, g.sy, true);
+  moveDragDOM(g.sx, g.sy, true);
   requestAnimationFrame(() => setPeel(g, 0));
   sfx.peel();
   if (g.from === 'page') trayEl.classList.add('droptarget-ready');
@@ -800,7 +1183,7 @@ function setPeel(g, sway) {
   const p = g.fl.querySelector('.peel');
   p.style.transform = `perspective(700px) rotateX(${g.tiltX}deg) rotateY(${g.tiltY}deg) rotate(${sway}deg) scale(1.1)`;
 }
-function moveDrag(x, y, first) {
+function moveDragDOM(x, y, first) {
   const g = gest || lastDrag; if (!g || !g.fl) return;
   const now = performance.now(), dt = Math.max(.008, (now - g.lt) / 1000);
   g.vx = g.vx * .7 + ((x - g.lx) / dt) * .3; g.lx = x; g.lt = now;
@@ -809,7 +1192,7 @@ function moveDrag(x, y, first) {
   trayEl.classList.toggle('droptarget', overTray(y));
 }
 let lastDrag = null;
-function endDrag(x, y, g, cancelled) {
+function endDragDOM(x, y, g, cancelled) {
   trayEl.classList.remove('droptarget');
   const fl = g.fl;
   const cx = x - g.offX, cy = y - g.offY;
@@ -849,7 +1232,7 @@ function endDrag(x, y, g, cancelled) {
   setTimeout(() => { fl.remove(); g.el.style.visibility = ''; if (g.from === 'page') { const el = stickerElById(g.id); if (el) { el.classList.add('stuck'); setTimeout(() => el.classList.remove('stuck'), 500); } } }, 330);
   sfx.whoosh();
 }
-function placeFromTray(id) {
+function placeFromTrayDOM(id) {
   if (turn) return;
   const page = state.p < N() ? state.leaves[state.p].f : state.leaves[state.p - 1].b;
   const st = stickers.get(id); const r = Math.random;
@@ -858,6 +1241,158 @@ function placeFromTray(id) {
   renderStickers(page); renderTray();
   const el = stickerElById(id); if (el) { el.classList.add('stuck'); setTimeout(() => el.classList.remove('stuck'), 500); }
   sfx.peel(); setTimeout(() => sfx.stick(), 180); save();
+}
+
+/* ----- real peel & stick for stickers (same curl engine as the pages) ----- */
+const stickCv = document.createElement('canvas');
+stickCv.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;display:none';
+dragLayer.append(stickCv);
+const StickCurl = createCurl(stickCv);
+let sdrag = null;
+function stickerTex(st) {
+  if (!st.gl) {
+    const im = stickerImg(st);
+    const a = StickCurl.newTex(); StickCurl.upload(a, im);
+    const back = newCanvas(im.naturalWidth, im.naturalHeight), bx = back.getContext('2d');
+    bx.drawImage(im, 0, 0); bx.globalCompositeOperation = 'source-in';
+    const g = bx.createLinearGradient(0, 0, back.width, back.height); g.addColorStop(0, '#f6f2ea'); g.addColorStop(1, '#e8e1d4');
+    bx.fillStyle = g; bx.fillRect(0, 0, back.width, back.height);
+    const b = StickCurl.newTex(); StickCurl.upload(b, back);
+    st.gl = {a, b};
+  }
+  return st.gl;
+}
+function canGLStick(st) { const im = stickerImg(st); return StickCurl.ok && im.complete && im.naturalWidth > 0; }
+function beginDrag() {
+  const g = gest; const st = stickers.get(g.id);
+  if (!canGLStick(st)) return beginDragDOM();
+  g.mode = 'drag'; deselect();
+  let cx, cy, w, rot = 0;
+  if (g.from === 'page') {
+    const pl = state.place[g.id]; const fr = faceEls[pl.page].getBoundingClientRect();
+    w = pl.s * fr.width; rot = pl.r; cx = fr.left + pl.x * fr.width; cy = fr.top + pl.y * fr.height; g.origin = {...pl};
+  } else {
+    const ir = g.el.querySelector('img').getBoundingClientRect();
+    cx = ir.left + ir.width / 2; cy = ir.top + ir.height / 2; w = ir.width;
+  }
+  startStick(g, st, cx, cy, w, rot, g.sx, g.sy, g.from === 'tray');
+  sdrag.wT = g.from === 'tray' ? defaultS(st) * bookRect().width / 2 : w;
+  sfx.peel();
+}
+function startStick(g, st, cx, cy, w, rot, fx, fy, centre) {
+  g.el.style.visibility = 'hidden';
+  const h = w * st.h / st.w;
+  // peel from the edge nearest the finger (or a corner if grabbed in the middle)
+  const ox = fx - cx, oy = fy - cy, c = Math.cos(-rot * DEG), s = Math.sin(-rot * DEG);
+  let lx = ox * c - oy * s, ly = ox * s + oy * c;
+  if (Math.hypot(lx / w, ly / h) < .18) { lx = w * .35; ly = -h * .35; }
+  const L = Math.hypot(lx, ly);
+  sdrag = {g, st, tex: stickerTex(st), cx, cy, w, wT: w, ar: st.h / st.w, rot, n: {x: lx / L, y: ly / L},
+    offX: centre ? 0 : ox, offY: centre ? 0 : oy, D: 0, DT: 0, lift: 0, liftT: 1, sway: 0, alpha: 1,
+    phase: 'hold', px: fx, py: fy, vx: 0, start: {cx, cy, w, rot}};
+  stickCv.style.display = 'block';
+  renderStick(); stickLoop();
+}
+function moveDrag(x, y) {
+  if (sdrag) { sdrag.px = x; sdrag.py = y; return; }
+  moveDragDOM(x, y);
+}
+function renderStick() {
+  const d = sdrag, W = d.w, H = d.w * d.ar, sc = 1 + .07 * d.lift, a = (d.rot + d.sway) * DEG;
+  const M = [Math.cos(a) * sc, Math.sin(a) * sc, -Math.sin(a) * sc, Math.cos(a) * sc];
+  const T = [d.cx - (M[0] * W / 2 + M[2] * H / 2), d.cy - (M[1] * W / 2 + M[3] * H / 2)];
+  const t = Math.abs(d.n.x) * W / 2 + Math.abs(d.n.y) * H / 2;
+  const C = {x: W / 2 + d.n.x * t, y: H / 2 + d.n.y * t};
+  const P = {x: C.x - d.n.x * d.D, y: C.y - d.n.y * d.D};
+  const g = curlGeom(C, P, clamp(Math.min(W, H) * .2, 4, 80));
+  StickCurl.draw({cw: innerWidth, ch: innerHeight, sheets: [{texA: d.tex.a, texB: d.tex.b, W, H, A0: g.A0, n: g.n, r: g.r, M, T,
+    texMirror: false, bSame: true, shadowA: .34 * Math.min(1, .2 + d.lift) * d.alpha, lift: 18 * d.lift, quadA: 0, alpha: d.alpha}]});
+}
+function stickLoop() {
+  let last = performance.now();
+  const step = now => {
+    const d = sdrag; if (!d) return;
+    const dt = clamp((now - last) / 1000, .004, .033); last = now;
+    const ease = k => 1 - Math.exp(-dt * k);
+    if (d.phase === 'hold' || d.phase === 'fly') {
+      const k = d.w / d.start.w, tx = d.px - d.offX * k, ty = d.py - d.offY * k;
+      const ocx = d.cx;
+      d.cx += (tx - d.cx) * ease(d.phase === 'fly' ? 9 : 32); d.cy += (ty - d.cy) * ease(d.phase === 'fly' ? 9 : 32);
+      d.vx = d.vx * .8 + ((d.cx - ocx) / dt) * .2;
+      d.w += (d.wT - d.w) * ease(10);
+      if (d.phase === 'fly') d.rot += (d.rotT - d.rot) * ease(9);
+      const size = Math.max(d.w, d.w * d.ar), speed = Math.min(1, Math.abs(d.vx) / 1400);
+      d.DT = size * (.32 + .16 * speed);                  // flutters a little more when moved fast
+      d.sway += (clamp(-d.vx * .008, -9, 9) - d.sway) * ease(7);
+      if (d.phase === 'hold') trayEl.classList.toggle('droptarget', overTray(d.py));
+      if (d.phase === 'fly' && Math.hypot(tx - d.cx, ty - d.cy) < 3 && Math.abs(d.wT - d.w) < 2) { d.phase = 'drop'; sfx.stick(); }
+    } else if (d.phase === 'home') {
+      const e = ease(13);
+      d.cx += (d.start.cx - d.cx) * e; d.cy += (d.start.cy - d.cy) * e; d.w += (d.start.w - d.w) * e; d.rot += (d.start.rot - d.rot) * e;
+      if (Math.hypot(d.start.cx - d.cx, d.start.cy - d.cy) < 6) { d.DT = 0; d.liftT = 0; }
+      d.sway *= 1 - ease(12);
+    } else if (d.phase === 'drop') {
+      d.DT = 0; d.liftT = 0; d.sway *= 1 - ease(14);
+    } else if (d.phase === 'tray') {
+      d.cy += 600 * dt; d.w *= 1 - dt * 3.5; d.alpha = Math.max(0, d.alpha - dt * 4.5);
+    }
+    d.D += (d.DT - d.D) * ease(d.phase === 'drop' || d.phase === 'home' ? 8 : 12);
+    d.lift += (d.liftT - d.lift) * ease(d.phase === 'drop' ? 9 : 11);
+    renderStick();
+    const flat = d.D < .8 && d.lift < .03;
+    if ((d.phase === 'drop' && flat) || (d.phase === 'home' && flat && Math.hypot(d.start.cx - d.cx, d.start.cy - d.cy) < 1.5) || (d.phase === 'tray' && d.alpha <= 0)) return finishStick();
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function finishStick() {
+  const d = sdrag; sdrag = null;
+  if (d.phase === 'drop') {
+    if (d.oldPage && d.oldPage !== d.page) renderStickers(d.oldPage);
+    renderStickers(d.page);
+    if (d.g.from === 'tray') renderTray();
+  } else if (d.phase === 'home') {
+    d.g.el.style.visibility = '';
+  }
+  StickCurl.clear(); stickCv.style.display = 'none';
+}
+function endDrag(x, y, g, cancelled) {
+  if (!sdrag) return endDragDOM(x, y, g, cancelled);
+  const d = sdrag; trayEl.classList.remove('droptarget');
+  if (cancelled) { d.phase = 'home'; sfx.whoosh(); return; }
+  if (overTray(y)) {
+    const oldPage = state.place[g.id] && state.place[g.id].page;
+    delete state.place[g.id]; d.phase = 'tray';
+    if (oldPage) renderStickers(oldPage);
+    renderTray(); if (!state.trayOpen) setTray(true);
+    sfx.stick(); save(); return;
+  }
+  const page = pageAt(x, y);
+  if (page) {
+    const fr = faceEls[page].getBoundingClientRect();
+    d.oldPage = state.place[g.id] && state.place[g.id].page; d.page = page;
+    const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
+    const fx = clamp((d.cx - fr.left) / fr.width, .03, .97), fy = clamp((d.cy - fr.top) / fr.height, .03, .97);
+    d.cx = fr.left + fx * fr.width; d.cy = fr.top + fy * fr.height;
+    state.place[g.id] = {page, x: fx, y: fy, s: d.w / fr.width, r: d.rot, z, label: g.origin ? g.origin.label : true};
+    d.phase = 'drop'; sfx.stick(); save(); return;
+  }
+  d.phase = 'home'; sfx.whoosh();
+}
+function placeFromTray(id) {
+  if (turn || sdrag) return;
+  const page = state.p < N() ? state.leaves[state.p].f : state.leaves[state.p - 1].b;
+  const st = stickers.get(id), r = Math.random;
+  const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
+  const pl = {page, x: .5 + (r() - .5) * .24, y: .45 + (r() - .5) * .2, s: defaultS(st), r: Math.round((r() - .5) * 20), z, label: true};
+  const card = trayList.querySelector(`[data-sid="${id}"]`);
+  if (!card || !canGLStick(st)) { state.place[id] = pl; renderStickers(page); renderTray(); sfx.stick(); save(); return; }
+  const ir = card.querySelector('img').getBoundingClientRect(), fr = faceEls[page].getBoundingClientRect();
+  const g = {id, el: card, from: 'tray'};
+  startStick(g, st, ir.left + ir.width / 2, ir.top + ir.height / 2, ir.width, 0, ir.left + ir.width * .8, ir.top, true);
+  Object.assign(sdrag, {phase: 'fly', px: fr.left + pl.x * fr.width, py: fr.top + pl.y * fr.height, wT: pl.s * fr.width, rotT: pl.r, page});
+  state.place[id] = pl; save();
+  sfx.peel();
 }
 
 /* ----- pinch / rotate / handle ----- */
@@ -1171,14 +1706,14 @@ function openFinish(cut) {
     const name = $('#finName', sh).value.trim() || `Sticker #${stickers.size + 1}`;
     const [stickerBlob, cutBlob] = await Promise.all([canvasToBlob(stickerCanvas), canvasToBlob(cut)]);
     const st = {id: uid(), name, created: Date.now(), w: stickerCanvas.width, h: stickerCanvas.height, stickerBlob, cutBlob};
-    st.url = URL.createObjectURL(stickerBlob);
+    st.url = URL.createObjectURL(stickerBlob); stickerImg(st);
     stickers.set(st.id, st);
     try { await DB.put(dbRecord(st)); } catch (e) { toast("Couldn't save — storage may be full"); }
     closeModal(); justMade = st.id; if (!state.trayOpen) setTray(true); renderTray(); justMade = null;
     sfx.sparkle(); sparkles(trayList.querySelector(`[data-sid="${st.id}"]`)); toast('New sticker landed! Drag it into your book ✈️');
   };
 }
-function dbRecord(st) { const {url, ...rest} = st; return rest; }
+function dbRecord(st) { const {url, img, gl, ...rest} = st; return rest; }
 function sparkles(el) {
   if (!el) return; const r = el.getBoundingClientRect();
   for (let i = 0; i < 12; i++) {
@@ -1223,14 +1758,14 @@ function buildSky() {
     await DB.open();
     const saved = await DB.get('book');
     if (saved && Array.isArray(saved.leaves)) state = Object.assign(state, saved);
-    for (const s of (await DB.all()) || []) { s.url = URL.createObjectURL(s.stickerBlob); stickers.set(s.id, s); }
+    for (const s of (await DB.all()) || []) { s.url = URL.createObjectURL(s.stickerBlob); stickers.set(s.id, s); stickerImg(s); }
     for (const id in state.place) if (!stickers.has(id)) delete state.place[id];
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { console.warn(e); toast("Saving isn't available in this browser mode"); }
   state.p = clamp(state.p | 0, 0, N());
   document.body.classList.toggle('trayopen', !!state.trayOpen);
   updateSoundBtn(); buildBook(); renderTray(); layout();
-  if (document.fonts) document.fonts.ready.then(() => renderSel());
+  if (document.fonts) document.fonts.ready.then(() => { fontVer++; renderSel(); schedulePrewarm(); });
 })();
 </script>
 </body>
