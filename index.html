@@ -48,6 +48,7 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));z-index:60}
 .brand{font-family:'Caveat',cursive;font-weight:700;font-size:32px;color:#fff;text-shadow:0 2px 0 rgba(20,60,100,.45);white-space:nowrap}
 .brand span{color:#ffd96a}
+#ver{font-family:'Fredoka',sans-serif;font-size:12px;font-weight:500;color:rgba(255,255,255,.8);text-shadow:none;vertical-align:middle}
 .tb{display:flex;gap:10px}
 .tbtn{height:44px;min-width:44px;border-radius:22px;border:none;background:rgba(255,245,228,.94);color:var(--ink);
   font-weight:600;font-size:16px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 3px 0 rgba(0,0,0,.28)}
@@ -274,7 +275,7 @@ body.trayopen #trayToggle .chev{transform:rotate(180deg)}
 <body>
 <div id="sky"></div>
 <div id="topbar">
-  <div class="brand">Lyzal's <span>Sticker Book</span></div>
+  <div class="brand">Lyzal's <span>Sticker Book</span> <small id="ver"></small></div>
   <div class="tb">
     <button class="tbtn" id="addPagesBtn" title="Add pages">📄 Add pages</button>
     <button class="tbtn round" id="soundBtn" title="Sound">🔊</button>
@@ -1765,6 +1766,7 @@ function buildSky() {
   state.p = clamp(state.p | 0, 0, N());
   document.body.classList.toggle('trayopen', !!state.trayOpen);
   updateSoundBtn(); buildBook(); renderTray(); layout();
+  $('#ver').textContent = 'v3 · ' + (PageCurl.ok ? 'paper pages' : 'basic pages');
   if (document.fonts) document.fonts.ready.then(() => { fontVer++; renderSel(); schedulePrewarm(); });
 })();
 </script>
