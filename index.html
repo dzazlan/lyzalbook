@@ -368,7 +368,7 @@ body.trayopen #trayTip{opacity:1}
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '9';
+const APP_VERSION = '10';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -1884,9 +1884,11 @@ function openEditor(orig, cut, note, opts) {
   const pts = new Map(); let pinch = null, strokeStart = 0, strokeMoves = 0;
   wrap.addEventListener('pointerdown', e => {
     if (e.target.closest('.zoomctl,.spotinfo')) return;
-    wrap.setPointerCapture(e.pointerId);
-    pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
-    if (pts.size === 2) {
+    // a primary pointer means no other finger is down: forget any finger whose "lift" we never heard about
+    if (e.isPrimary) { pts.clear(); pinch = null; drawing = null; }
+    try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+    pts.set(e.pointerId, {x: e.clientX, y: e.clientY, t: performance.now()});
+    if (pts.size === 2 && e.pointerType === 'touch' && !e.isPrimary) {
       // second finger: this is a pinch, so undo the stroke the first finger just started
       if (drawing !== null && performance.now() - strokeStart < 400 && strokeMoves < 12) { const u = undo.pop(); if (u) ctx.putImageData(u, 0, 0); }
       drawing = null;
@@ -1894,7 +1896,7 @@ function openEditor(orig, cut, note, opts) {
       pinch = {d0: Math.hypot(b.x - a.x, b.y - a.y) || 1, z0: zoom, cx0: (a.x + b.x) / 2 - r.left, cy0: (a.y + b.y) / 2 - r.top, px0: panX, py0: panY};
       return;
     }
-    if (pts.size > 2 || pinch) return;
+    if (pts.size > 1 || pinch) return;
     drawing = e.pointerId; strokeStart = performance.now(); strokeMoves = 0;
     saveUndo(); last = pos(e);
     if (tool === 'magic') magic(last); else dab(...last);
@@ -1902,6 +1904,7 @@ function openEditor(orig, cut, note, opts) {
   wrap.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pinch && pts.size >= 2 && !e.buttons && e.pointerType !== 'touch') { pinch = null; }
     if (pinch && pts.size >= 2) {
       const [a, b] = [...pts.values()], r = wrap.getBoundingClientRect();
       const cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
@@ -1921,7 +1924,7 @@ function openEditor(orig, cut, note, opts) {
     if (e.pointerId === drawing) { drawing = null; drawSpots(); }
     if (pinch && pts.size < 2) { pinch = null; drawing = null; }
   };
-  wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+  wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up); wrap.addEventListener('lostpointercapture', up);
 
   $('#undo', sh).onclick = () => { const u = undo.pop(); if (u) ctx.putImageData(u, 0, 0); drawSpots(); };
   $('#specks', sh).onclick = () => { saveUndo(); const n = cleanSpecks(ed); toast(n ? 'Leftover bits cleaned up ✨' : 'Already clean ✓'); drawSpots(); sfx.tap(); };
