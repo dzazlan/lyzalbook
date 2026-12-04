@@ -255,12 +255,22 @@ body.trayopen #trayTip{opacity:1}
 .ptext{font-size:17px;color:#7a5c40;text-align:center}
 .checker{background:repeating-conic-gradient(#e9e2d6 0 25%, #fbf7ef 0 50%) 0 0/22px 22px}
 .edwrap{display:flex;align-items:center;justify-content:center;border-radius:16px;overflow:hidden}
-#edCanvas{display:block;touch-action:none;cursor:crosshair}
+#edCanvas{touch-action:none;cursor:crosshair}
 .tools{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .tool{height:46px;border:none;border-radius:23px;padding:0 16px;font-size:16px;font-weight:600;background:#efe2cb;color:var(--ink)}
 .tool.on{background:#7a3e22;color:#fff}
 .tools input[type=range]{width:150px;accent-color:#e07a5f}
 .slab{font-size:14px;color:#8a6d50}
+.edwrap{position:relative;touch-action:none;overflow:hidden}
+.edwrap.dark{background:#16202b}
+.edstage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.edstage canvas{display:block;position:absolute;left:0;top:0}
+.edov{pointer-events:none}
+.zoomctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zoomctl button{width:40px;height:40px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:#22426a;font-size:20px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.spotinfo{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:rgba(20,30,45,.85);color:#fff;
+  padding:6px 8px 6px 16px;border-radius:999px;font-size:14px;z-index:2;white-space:nowrap}
+.spotinfo button{border:none;background:#ff2bd6;color:#fff;font-weight:600;border-radius:999px;height:32px;padding:0 14px}
 .batchsheet{width:min(900px,94vw)}
 .batchgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;max-height:56vh;overflow:auto;padding:4px;touch-action:pan-y}
 .bcard{background:#fffaf0;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
@@ -358,7 +368,7 @@ body.trayopen #trayTip{opacity:1}
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '8';
+const APP_VERSION = '9';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -1720,30 +1730,50 @@ async function removeBg(canvas, onProgress) {
 
 /* ----- clean-up helpers ----- */
 // remove faint pixels and small loose specks, keeping the main shape(s)
-function cleanSpecks(canvas) {
+// Find everything that doesn't belong to the main subject: faint haze, faint pixels away from the
+// solid subject, and small loose bits. Removes them (or, with dryRun, only reports them as a mask).
+function cleanSpecks(canvas, dryRun) {
   const W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
   const id = ctx.getImageData(0, 0, W, H), d = id.data, N = W * H;
-  for (let i = 0; i < N; i++) if (d[i * 4 + 3] < 28) d[i * 4 + 3] = 0;
+  const kill = new Uint8Array(N);
+  // 1. faint pixels
+  for (let i = 0; i < N; i++) if (d[i * 4 + 3] && d[i * 4 + 3] < 28) kill[i] = 1;
+  // 2. see-through haze with no solid subject nearby (integral image of solid pixels)
+  const R = Math.max(3, Math.round(Math.max(W, H) / 300));
+  const S = new Int32Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += d[(y * W + x) * 4 + 3] > 200 ? 1 : 0; S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + row; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, a = d[i * 4 + 3]; if (!a || a >= 110 || kill[i]) continue;
+    const x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(H, y + R + 1);
+    const solid = S[y1 * (W + 1) + x1] - S[y0 * (W + 1) + x1] - S[y1 * (W + 1) + x0] + S[y0 * (W + 1) + x0];
+    if (!solid) kill[i] = 1;
+  }
+  // 3. small loose pieces (8-connected), judged against the biggest piece
   const lab = new Int32Array(N), stack = new Int32Array(N), sizes = [0];
   let cur = 0;
   for (let s = 0; s < N; s++) {
-    if (lab[s] || !d[s * 4 + 3]) continue;
+    if (lab[s] || !d[s * 4 + 3] || kill[s]) continue;
     cur++; let sp = 0, n = 0; stack[sp++] = s; lab[s] = cur;
     while (sp) {
       const i = stack[--sp]; n++;
       const x = i % W, y = (i - x) / W;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        const j = ny * W + nx; if (!lab[j] && d[j * 4 + 3]) { lab[j] = cur; stack[sp++] = j; }
+        const j = ny * W + nx; if (!lab[j] && d[j * 4 + 3] && !kill[j]) { lab[j] = cur; stack[sp++] = j; }
       }
     }
     sizes.push(n);
   }
-  const biggest = Math.max(0, ...sizes), min = Math.max(40, biggest * .04);
-  let removed = 0;
-  for (let i = 0; i < N; i++) if (lab[i] && sizes[lab[i]] < min) { d[i * 4 + 3] = 0; removed++; }
+  const biggest = Math.max(0, ...sizes), min = Math.max(60, biggest * .06);
+  let pieces = 0; const counted = new Uint8Array(sizes.length);
+  for (let i = 0; i < N; i++) {
+    if (lab[i] && sizes[lab[i]] < min) { kill[i] = 1; if (!counted[lab[i]]) { counted[lab[i]] = 1; pieces++; } }
+  }
+  let total = 0; for (let i = 0; i < N; i++) if (kill[i]) total++;
+  if (dryRun) return {kill, total, pieces};
+  for (let i = 0; i < N; i++) if (kill[i]) d[i * 4 + 3] = 0;
   ctx.putImageData(id, 0, 0);
-  return removed;
+  return total;
 }
 // magic brush: remove the connected area of similar colour around a point (judged on the original photo)
 function magicErase(canvas, origData, x, y, strength) {
@@ -1772,34 +1802,52 @@ function magicErase(canvas, origData, x, y, strength) {
   return n;
 }
 
-/* ----- touch-up editor: magic brush / erase / bring back ----- */
+/* ----- touch-up editor: magic brush / erase / bring back, pinch-zoom, spot check ----- */
 function openEditor(orig, cut, note, opts) {
-  const maxW = Math.min(innerWidth * .82, 820), maxH = innerHeight * .52;
+  const maxW = Math.min(innerWidth * .82, 820), maxH = innerHeight * .5;
   const k = Math.min(maxW / cut.width, maxH / cut.height);
   const dw = Math.round(cut.width * k), dh = Math.round(cut.height * k);
   const sh = openModal(`<div class="sheet"><h2>Touch it up</h2>
     ${note ? `<div class="note">${note}</div>` : ''}
-    <div class="edwrap checker" style="width:${dw}px;height:${dh}px;margin:0 auto"></div>
+    <div class="edwrap checker" style="width:${dw}px;height:${dh}px;margin:0 auto">
+      <div class="edstage"></div>
+      <div class="zoomctl"><button data-z="in">＋</button><button data-z="out">－</button><button data-z="fit">⤢</button></div>
+      <div class="spotinfo" id="spotinfo"></div>
+    </div>
     <div class="tools">
       <button class="tool on" data-tool="magic">🪄 Magic</button><button class="tool" data-tool="erase">🧽 Erase</button><button class="tool" data-tool="restore">🖌️ Bring back</button>
       <span class="slab" id="slab">Strength</span><input type="range" min="8" max="90" value="34" id="bsize">
-      <button class="tool" id="specks">✨ Clean specks</button><button class="tool" id="undo">↶ Undo</button></div>
-    <p class="hint" id="edhint">Tap the background and the magic brush removes everything that colour around it. Drag to keep going.</p>
+      <button class="tool" id="spot">🔍 Spot check</button><button class="tool" id="specks">✨ Clean</button><button class="tool" id="undo">↶ Undo</button></div>
+    <p class="hint" id="edhint">Tap the background and the magic brush removes everything that colour around it. Pinch with two fingers to zoom.</p>
     <div class="row">${opts.batch ? '' : '<button class="btn ghost" id="again">Different photo</button>'}<button class="btn primary" id="next">${opts.batch ? 'Done ✓' : 'Next →'}</button></div></div>`);
+  const wrap = $('.edwrap', sh), stage = $('.edstage', sh);
   const ed = cut; ed.id = 'edCanvas'; ed.style.width = dw + 'px'; ed.style.height = dh + 'px';
-  $('.edwrap', sh).append(ed);
-  const ctx = ed.getContext('2d'), origData = orig.getContext('2d').getImageData(0, 0, orig.width, orig.height);
-  let tool = 'magic', undo = [], last = null, drawing = null, lastMagic = 0;
+  const ov = newCanvas(ed.width, ed.height); ov.className = 'edov'; ov.style.width = dw + 'px'; ov.style.height = dh + 'px';
+  stage.append(ed, ov);
+  const ctx = ed.getContext('2d'), octx = ov.getContext('2d'), origData = orig.getContext('2d').getImageData(0, 0, orig.width, orig.height);
+  let tool = 'magic', undo = [], last = null, drawing = null, lastMagic = 0, spotOn = false;
   const vals = {magic: 34, brush: 30}, slider = $('#bsize', sh);
+
+  /* view: zoom + pan */
+  let zoom = 1, panX = 0, panY = 0;
+  const clampView = () => { zoom = clamp(zoom, 1, 8); panX = clamp(panX, dw - dw * zoom, 0); panY = clamp(panY, dh - dh * zoom, 0); };
+  const applyView = () => { clampView(); stage.style.transform = `translate(${panX}px,${panY}px) scale(${zoom})`; };
+  const zoomAt = (nz, cx, cy) => { const wx = (cx - panX) / zoom, wy = (cy - panY) / zoom; zoom = clamp(nz, 1, 8); panX = cx - wx * zoom; panY = cy - wy * zoom; applyView(); };
+  sh.querySelectorAll('[data-z]').forEach(b => b.onclick = () => {
+    if (b.dataset.z === 'fit') { zoom = 1; panX = panY = 0; applyView(); } else zoomAt(zoom * (b.dataset.z === 'in' ? 1.6 : 1 / 1.6), dw / 2, dh / 2);
+    sfx.tap();
+  });
+  wrap.addEventListener('wheel', e => { e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(zoom * Math.exp(-e.deltaY * .002), e.clientX - r.left, e.clientY - r.top); }, {passive: false});
+
   const setTool = t => {
     vals[tool === 'magic' ? 'magic' : 'brush'] = +slider.value; tool = t;
     sh.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === t));
     slider.value = vals[t === 'magic' ? 'magic' : 'brush']; $('#slab', sh).textContent = t === 'magic' ? 'Strength' : 'Size';
-    $('#edhint', sh).textContent = t === 'magic' ? 'Tap the background and the magic brush removes everything that colour around it. Drag to keep going.'
-      : t === 'erase' ? 'Rub away anything you don\'t want.' : 'Paint back any part that got cut off.';
+    $('#edhint', sh).textContent = t === 'magic' ? 'Tap the background and the magic brush removes everything that colour around it. Pinch with two fingers to zoom.'
+      : t === 'erase' ? 'Rub away anything you don\'t want. Zoom in for the tiny bits.' : 'Paint back any part that got cut off.';
   };
   sh.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { setTool(b.dataset.tool); sfx.tap(); });
-  const radius = () => +slider.value * (ed.width / dw) / 2;
+  const radius = () => +slider.value * (ed.width / dw) / 2 / zoom;     // brush keeps its size on screen when zoomed
   const pos = e => { const r = ed.getBoundingClientRect(); return [(e.clientX - r.left) * ed.width / r.width, (e.clientY - r.top) * ed.height / r.height]; };
   const saveUndo = () => { undo.push(ctx.getImageData(0, 0, ed.width, ed.height)); if (undo.length > 8) undo.shift(); };
   const dab = (x, y) => {
@@ -1809,25 +1857,79 @@ function openEditor(orig, cut, note, opts) {
     else { ctx.clip(); ctx.clearRect(x - r, y - r, r * 2, r * 2); ctx.drawImage(orig, 0, 0); }
     ctx.restore();
   };
-  const line = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), st = Math.max(1, radius() / 3); for (let t = 0; t <= d; t += st) dab(a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d); dab(b[0], b[1]); };
-  const magic = p => { if (magicErase(ed, origData, p[0], p[1], +slider.value) > 0) sfx.crackle(.3); lastMagic = performance.now(); };
-  ed.onpointerdown = e => {
-    if (drawing !== null) return; drawing = e.pointerId; ed.setPointerCapture(e.pointerId);
+  const line = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), st = Math.max(.5, radius() / 3); for (let t = 0; t <= d; t += st) dab(a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d); dab(b[0], b[1]); };
+  const magic = p => { if (magicErase(ed, origData, p[0], p[1], +slider.value) > 0) { cleanSpecks(ed); sfx.crackle(.3); } lastMagic = performance.now(); };
+
+  /* spot check: dark backdrop so white bits show, and loose leftovers glow pink */
+  const drawSpots = () => {
+    octx.clearRect(0, 0, ov.width, ov.height);
+    const info = $('#spotinfo', sh);
+    if (!spotOn) { info.style.display = 'none'; return; }
+    const {kill, total, pieces} = cleanSpecks(ed, true);
+    if (total) {
+      const m = newCanvas(ed.width, ed.height), mx = m.getContext('2d'), mid = mx.createImageData(ed.width, ed.height);
+      for (let i = 0; i < kill.length; i++) if (kill[i]) { mid.data[i * 4] = 255; mid.data[i * 4 + 1] = 40; mid.data[i * 4 + 2] = 210; mid.data[i * 4 + 3] = 255; }
+      mx.putImageData(mid, 0, 0);
+      octx.save(); octx.shadowColor = '#ff2bd6'; octx.shadowBlur = Math.max(6, ed.width / dw * 7);
+      for (let n = 0; n < 3; n++) octx.drawImage(m, 0, 0);
+      octx.restore();
+    }
+    info.style.display = 'flex';
+    info.innerHTML = total ? `<span>${pieces || 'Some'} leftover spot${pieces === 1 ? '' : 's'}</span><button id="spotfix">Remove</button>` : '<span>All clean ✓</span>';
+    const fx = $('#spotfix', sh); if (fx) fx.onclick = () => { saveUndo(); cleanSpecks(ed); drawSpots(); sfx.crackle(.6); };
+  };
+  $('#spot', sh).onclick = () => { spotOn = !spotOn; $('#spot', sh).classList.toggle('on', spotOn); wrap.classList.toggle('dark', spotOn); drawSpots(); sfx.tap(); };
+
+  /* pointers: one finger paints, two fingers pinch-zoom / pan */
+  const pts = new Map(); let pinch = null, strokeStart = 0, strokeMoves = 0;
+  wrap.addEventListener('pointerdown', e => {
+    if (e.target.closest('.zoomctl,.spotinfo')) return;
+    wrap.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pts.size === 2) {
+      // second finger: this is a pinch, so undo the stroke the first finger just started
+      if (drawing !== null && performance.now() - strokeStart < 400 && strokeMoves < 12) { const u = undo.pop(); if (u) ctx.putImageData(u, 0, 0); }
+      drawing = null;
+      const [a, b] = [...pts.values()], r = wrap.getBoundingClientRect();
+      pinch = {d0: Math.hypot(b.x - a.x, b.y - a.y) || 1, z0: zoom, cx0: (a.x + b.x) / 2 - r.left, cy0: (a.y + b.y) / 2 - r.top, px0: panX, py0: panY};
+      return;
+    }
+    if (pts.size > 2 || pinch) return;
+    drawing = e.pointerId; strokeStart = performance.now(); strokeMoves = 0;
     saveUndo(); last = pos(e);
     if (tool === 'magic') magic(last); else dab(...last);
-  };
-  ed.onpointermove = e => {
-    if (e.pointerId !== drawing) return; const p = pos(e);
-    if (tool === 'magic') { if (performance.now() - lastMagic > 90 && Math.hypot(p[0] - last[0], p[1] - last[1]) > 6) { magic(p); last = p; } }
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()], r = wrap.getBoundingClientRect();
+      const cx = (a.x + b.x) / 2 - r.left, cy = (a.y + b.y) / 2 - r.top;
+      const nz = clamp(pinch.z0 * Math.hypot(b.x - a.x, b.y - a.y) / pinch.d0, 1, 8);
+      const wx = (pinch.cx0 - pinch.px0) / pinch.z0, wy = (pinch.cy0 - pinch.py0) / pinch.z0;
+      zoom = nz; panX = cx - wx * nz; panY = cy - wy * nz; applyView();
+      return;
+    }
+    if (e.pointerId !== drawing) return;
+    strokeMoves++; const p = pos(e);
+    if (tool === 'magic') { if (performance.now() - lastMagic > 90 && Math.hypot(p[0] - last[0], p[1] - last[1]) > 6 / zoom) { magic(p); last = p; } }
     else { line(last, p); last = p; }
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (e.pointerId === drawing) { drawing = null; drawSpots(); }
+    if (pinch && pts.size < 2) { pinch = null; drawing = null; }
   };
-  ed.onpointerup = ed.onpointercancel = e => { if (e.pointerId === drawing) drawing = null; };
-  $('#undo', sh).onclick = () => { const u = undo.pop(); if (u) ctx.putImageData(u, 0, 0); };
-  $('#specks', sh).onclick = () => { saveUndo(); const n = cleanSpecks(ed); toast(n ? 'Specks cleaned up ✨' : 'No specks found'); sfx.tap(); };
+  wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+
+  $('#undo', sh).onclick = () => { const u = undo.pop(); if (u) ctx.putImageData(u, 0, 0); drawSpots(); };
+  $('#specks', sh).onclick = () => { saveUndo(); const n = cleanSpecks(ed); toast(n ? 'Leftover bits cleaned up ✨' : 'Already clean ✓'); drawSpots(); sfx.tap(); };
   const again = $('#again', sh); if (again) again.onclick = openMaker;
   $('#next', sh).onclick = () => {
+    cleanSpecks(ed);   // nothing outside the main subject goes on the sticker
     const t = trim(ed); if (!t) { toast('Oops, everything got erased! Undo or bring some back.'); return; }
-    opts.done(t);
+    ed.style.transform = ''; opts.done(t);
   };
 }
 
