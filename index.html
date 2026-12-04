@@ -260,6 +260,17 @@ body.trayopen #trayTip{opacity:1}
 .tool{height:46px;border:none;border-radius:23px;padding:0 16px;font-size:16px;font-weight:600;background:#efe2cb;color:var(--ink)}
 .tool.on{background:#7a3e22;color:#fff}
 .tools input[type=range]{width:150px;accent-color:#e07a5f}
+.slab{font-size:14px;color:#8a6d50}
+.batchsheet{width:min(900px,94vw)}
+.batchgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;max-height:56vh;overflow:auto;padding:4px;touch-action:pan-y}
+.bcard{background:#fffaf0;border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.bprev{height:130px;border-radius:12px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
+.bprev img{max-width:100%;max-height:100%}
+.bname{height:38px;border-radius:10px;border:2px solid #e3cfae;background:#fff;padding:0 10px;font:700 19px 'Caveat',cursive;color:var(--ink);width:100%}
+.bstat{font-size:13px;color:#8a6d50;text-align:center}
+.bstat.done{color:#3f8f5a}.bstat.check,.bstat.empty{color:#c9682f}.bstat.error{color:#c0392b}
+.bacts{display:flex;gap:6px}.bacts .tool{flex:1;height:38px;padding:0 8px;font-size:14px}
+.btn:disabled{opacity:.55}
 .note{background:#fff1d6;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px;color:#7a5c40}
 .finish{display:flex;gap:24px;align-items:center}
 .finprev{width:300px;height:300px;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:18px;background:var(--noise),#f8f0de}
@@ -340,14 +351,14 @@ body.trayopen #trayTip{opacity:1}
 <div id="modal"></div>
 <div id="toast"></div>
 <div id="rotate"><b>✈️</b>Turn the iPad sideways<br>to open the sticker book</div>
-<input type="file" id="fileIn" accept="image/*" hidden>
+<input type="file" id="fileIn" accept="image/*" multiple hidden>
 
 <script>
 'use strict';
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '7';
+const APP_VERSION = '8';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -1572,7 +1583,7 @@ let justMade = null;
 const modal = $('#modal');
 function openModal(html) { modal.innerHTML = html; modal.classList.add('on'); deselect(); return modal.firstElementChild; }
 function closeModal() { modal.classList.remove('on'); modal.innerHTML = ''; makerSession = null; }
-modal.addEventListener('pointerdown', e => { if (e.target === modal && !makerBusy) closeModal(); });
+modal.addEventListener('pointerdown', e => { if (e.target === modal && !makerBusy && !batch) closeModal(); });
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 2600); }
 
 function openRename(id) {
@@ -1630,35 +1641,58 @@ function download(blob, name) {
 }
 
 /* ---------------- sticker maker ---------------- */
-let makerSession = null, makerBusy = false, bgLib = null;
+let makerSession = null, makerBusy = false, bgLib = null, batch = null;
 function openMaker() {
   sfx.init(); sfx.tap();
-  const sh = openModal(`<div class="sheet"><h2>Make a new sticker ✂️</h2>
-    <button class="picker" id="pick"><b>📷</b>Take a photo or choose one<small>The magic scissors will cut out the main thing in your picture and turn it into a sticker.</small></button>
+  const sh = openModal(`<div class="sheet"><h2>Make new stickers ✂️</h2>
+    <button class="picker" id="pick"><b>📷</b>Take a photo or choose some<small>Pick one photo, or several at once. The magic scissors cut out the main thing in each picture and turn it into a sticker.</small></button>
     <div class="row"><button class="btn ghost" data-x>Cancel</button></div></div>`);
   $('#pick', sh).onclick = () => { const f = $('#fileIn'); f.value = ''; f.click(); };
   $('[data-x]', sh).onclick = closeModal;
 }
-$('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) processFile(f); });
+$('#fileIn').addEventListener('change', e => {
+  const files = [...e.target.files];
+  if (files.length === 1) processFile(files[0]); else if (files.length > 1) processBatch(files);
+});
 
 function loadImage(src) {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not open that picture')); i.src = src; });
 }
 function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
 function canvasToBlob(c) { return new Promise(r => c.toBlob(r, 'image/png')); }
-
+async function prepareImage(file) {
+  const url = URL.createObjectURL(file); const img = await loadImage(url); URL.revokeObjectURL(url);
+  const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+  const orig = newCanvas(img.naturalWidth * k, img.naturalHeight * k);
+  orig.getContext('2d').drawImage(img, 0, 0, orig.width, orig.height);
+  return orig;
+}
+// AI cutout + automatic speck clean-up. Never throws: falls back to the whole photo with a note.
+async function autoCut(orig, onProgress) {
+  try {
+    const blob = await removeBg(orig, onProgress || (() => {}));
+    const im = await loadImage(URL.createObjectURL(blob));
+    const cut = newCanvas(orig.width, orig.height); cut.getContext('2d').drawImage(im, 0, 0, cut.width, cut.height);
+    URL.revokeObjectURL(im.src);
+    if (!trim(cut, true)) throw new Error('nothing found');
+    cleanSpecks(cut);
+    return {cut, note: ''};
+  } catch (err) {
+    console.warn('Background removal failed:', err);
+    const cut = newCanvas(orig.width, orig.height); cut.getContext('2d').drawImage(orig, 0, 0);
+    return {cut, note: (err && err.message === 'nothing found')
+      ? "The magic scissors couldn't find anything to cut out. Tap the background with the 🪄 Magic brush to remove it."
+      : "The magic scissors need the internet the first time. Tap the background with the 🪄 Magic brush to remove it, or try again when you're online."};
+  }
+}
 async function processFile(file) {
   makerBusy = true;
   const sh = openModal(`<div class="sheet"><h2>Snip snip…</h2><div class="proc">
       <div class="procimg"><div class="scan"></div></div><div class="scissors">✂️</div>
       <div class="ptext" id="ptext">Getting the magic scissors ready…</div><div class="bar"><i id="pbar"></i></div></div></div>`);
   let orig;
-  try {
-    const url = URL.createObjectURL(file); const img = await loadImage(url); URL.revokeObjectURL(url);
-    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
-    orig = newCanvas(img.naturalWidth * k, img.naturalHeight * k);
-    orig.getContext('2d').drawImage(img, 0, 0, orig.width, orig.height);
-  } catch (err) {
+  try { orig = await prepareImage(file); }
+  catch (err) {
     makerBusy = false;
     openModal(`<div class="sheet"><h2>Oops!</h2><p class="msg">That picture couldn't be opened. Try another one.</p><div class="row"><button class="btn primary" onclick="openMaker()">Try again</button></div></div>`);
     return;
@@ -1668,26 +1702,13 @@ async function processFile(file) {
   tc.drawImage(orig, (thumb.width - orig.width * tk) / 2, (thumb.height - orig.height * tk) / 2, orig.width * tk, orig.height * tk);
   $('.procimg', sh).prepend(thumb);
   const pt = $('#ptext', sh), pb = $('#pbar', sh);
-  let cut = null, note = '';
-  try {
-    const blob = await removeBg(orig, (key, cur, tot) => {
-      if (key.startsWith('fetch')) { pt.textContent = 'Getting the magic scissors ready… (only the first time)'; pb.style.width = Math.round(cur / tot * 90) + '%'; }
-      else { pt.textContent = 'Cutting out your sticker…'; pb.style.width = '95%'; }
-    });
-    const im = await loadImage(URL.createObjectURL(blob));
-    cut = newCanvas(orig.width, orig.height); cut.getContext('2d').drawImage(im, 0, 0, cut.width, cut.height);
-    URL.revokeObjectURL(im.src);
-    if (!trim(cut, true)) throw new Error('nothing found');
-  } catch (err) {
-    console.warn('Background removal failed:', err);
-    cut = newCanvas(orig.width, orig.height); cut.getContext('2d').drawImage(orig, 0, 0);
-    note = (err && err.message === 'nothing found')
-      ? "The magic scissors couldn't find anything to cut out. Use the eraser to rub away the background."
-      : "The magic scissors need the internet the first time. You can rub away the background with the eraser, or try again when you're online.";
-  }
+  const {cut, note} = await autoCut(orig, (key, cur, tot) => {
+    if (key.startsWith('fetch')) { pt.textContent = 'Getting the magic scissors ready… (only the first time)'; pb.style.width = Math.round(cur / tot * 90) + '%'; }
+    else { pt.textContent = 'Cutting out your sticker…'; pb.style.width = '95%'; }
+  });
   pb.style.width = '100%';
   makerBusy = false;
-  openEditor(orig, cut, note);
+  openEditor(orig, cut, note, {done: t => openFinish(t)});
 }
 async function removeBg(canvas, onProgress) {
   if (window.__fakeRemoveBg) return window.__fakeRemoveBg(canvas);
@@ -1697,24 +1718,90 @@ async function removeBg(canvas, onProgress) {
   return fn(blob, {model: 'isnet_quint8', device: 'cpu', output: {format: 'image/png'}, progress: onProgress});
 }
 
-/* ----- touch-up editor (erase / restore) ----- */
-function openEditor(orig, cut, note) {
-  const maxW = Math.min(innerWidth * .82, 820), maxH = innerHeight * .56;
+/* ----- clean-up helpers ----- */
+// remove faint pixels and small loose specks, keeping the main shape(s)
+function cleanSpecks(canvas) {
+  const W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
+  const id = ctx.getImageData(0, 0, W, H), d = id.data, N = W * H;
+  for (let i = 0; i < N; i++) if (d[i * 4 + 3] < 28) d[i * 4 + 3] = 0;
+  const lab = new Int32Array(N), stack = new Int32Array(N), sizes = [0];
+  let cur = 0;
+  for (let s = 0; s < N; s++) {
+    if (lab[s] || !d[s * 4 + 3]) continue;
+    cur++; let sp = 0, n = 0; stack[sp++] = s; lab[s] = cur;
+    while (sp) {
+      const i = stack[--sp]; n++;
+      const x = i % W, y = (i - x) / W;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx; if (!lab[j] && d[j * 4 + 3]) { lab[j] = cur; stack[sp++] = j; }
+      }
+    }
+    sizes.push(n);
+  }
+  const biggest = Math.max(0, ...sizes), min = Math.max(40, biggest * .04);
+  let removed = 0;
+  for (let i = 0; i < N; i++) if (lab[i] && sizes[lab[i]] < min) { d[i * 4 + 3] = 0; removed++; }
+  ctx.putImageData(id, 0, 0);
+  return removed;
+}
+// magic brush: remove the connected area of similar colour around a point (judged on the original photo)
+function magicErase(canvas, origData, x, y, strength) {
+  const W = canvas.width, H = canvas.height, ctx = canvas.getContext('2d');
+  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return 0;
+  const id = ctx.getImageData(0, 0, W, H), c = id.data, o = origData.data, s0 = y * W + x;
+  if (c[s0 * 4 + 3] < 10) return 0;
+  const sr = o[s0 * 4], sg = o[s0 * 4 + 1], sb = o[s0 * 4 + 2];
+  const T = strength * strength, T2 = T * 2.2;
+  const dist = i => { const r = o[i * 4] - sr, g = o[i * 4 + 1] - sg, b = o[i * 4 + 2] - sb; return r * r + g * g + b * b; };
+  const seen = new Uint8Array(W * H), stack = new Int32Array(W * H);
+  let sp = 0, n = 0; stack[sp++] = s0; seen[s0] = 1;
+  while (sp) {
+    const i = stack[--sp]; c[i * 4 + 3] = 0; n++;
+    const xx = i % W;
+    const nb = [xx > 0 ? i - 1 : -1, xx < W - 1 ? i + 1 : -1, i >= W ? i - W : -1, i < W * (H - 1) ? i + W : -1];
+    for (const j of nb) {
+      if (j < 0 || seen[j]) continue; seen[j] = 1;
+      if (!c[j * 4 + 3]) continue;
+      const dd = dist(j);
+      if (dd <= T) stack[sp++] = j;
+      else if (dd <= T2) c[j * 4 + 3] = Math.round(c[j * 4 + 3] * (dd - T) / (T2 - T));   // soft edge
+    }
+  }
+  ctx.putImageData(id, 0, 0);
+  return n;
+}
+
+/* ----- touch-up editor: magic brush / erase / bring back ----- */
+function openEditor(orig, cut, note, opts) {
+  const maxW = Math.min(innerWidth * .82, 820), maxH = innerHeight * .52;
   const k = Math.min(maxW / cut.width, maxH / cut.height);
   const dw = Math.round(cut.width * k), dh = Math.round(cut.height * k);
   const sh = openModal(`<div class="sheet"><h2>Touch it up</h2>
     ${note ? `<div class="note">${note}</div>` : ''}
     <div class="edwrap checker" style="width:${dw}px;height:${dh}px;margin:0 auto"></div>
-    <div class="tools"><button class="tool on" data-tool="erase">🧽 Erase</button><button class="tool" data-tool="restore">🖌️ Bring back</button>
-      <span style="font-size:14px;color:#8a6d50">Size</span><input type="range" min="6" max="90" value="30" id="bsize"><button class="tool" id="undo">↶ Undo</button></div>
-    <div class="row"><button class="btn ghost" id="again">Different photo</button><button class="btn primary" id="next">Next →</button></div></div>`);
+    <div class="tools">
+      <button class="tool on" data-tool="magic">🪄 Magic</button><button class="tool" data-tool="erase">🧽 Erase</button><button class="tool" data-tool="restore">🖌️ Bring back</button>
+      <span class="slab" id="slab">Strength</span><input type="range" min="8" max="90" value="34" id="bsize">
+      <button class="tool" id="specks">✨ Clean specks</button><button class="tool" id="undo">↶ Undo</button></div>
+    <p class="hint" id="edhint">Tap the background and the magic brush removes everything that colour around it. Drag to keep going.</p>
+    <div class="row">${opts.batch ? '' : '<button class="btn ghost" id="again">Different photo</button>'}<button class="btn primary" id="next">${opts.batch ? 'Done ✓' : 'Next →'}</button></div></div>`);
   const ed = cut; ed.id = 'edCanvas'; ed.style.width = dw + 'px'; ed.style.height = dh + 'px';
   $('.edwrap', sh).append(ed);
-  const ctx = ed.getContext('2d');
-  let tool = 'erase', undo = [], last = null, drawing = null;
-  sh.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { tool = b.dataset.tool; sh.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x === b)); });
-  const radius = () => +$('#bsize', sh).value * (ed.width / dw) / 2;
+  const ctx = ed.getContext('2d'), origData = orig.getContext('2d').getImageData(0, 0, orig.width, orig.height);
+  let tool = 'magic', undo = [], last = null, drawing = null, lastMagic = 0;
+  const vals = {magic: 34, brush: 30}, slider = $('#bsize', sh);
+  const setTool = t => {
+    vals[tool === 'magic' ? 'magic' : 'brush'] = +slider.value; tool = t;
+    sh.querySelectorAll('[data-tool]').forEach(x => x.classList.toggle('on', x.dataset.tool === t));
+    slider.value = vals[t === 'magic' ? 'magic' : 'brush']; $('#slab', sh).textContent = t === 'magic' ? 'Strength' : 'Size';
+    $('#edhint', sh).textContent = t === 'magic' ? 'Tap the background and the magic brush removes everything that colour around it. Drag to keep going.'
+      : t === 'erase' ? 'Rub away anything you don\'t want.' : 'Paint back any part that got cut off.';
+  };
+  sh.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { setTool(b.dataset.tool); sfx.tap(); });
+  const radius = () => +slider.value * (ed.width / dw) / 2;
   const pos = e => { const r = ed.getBoundingClientRect(); return [(e.clientX - r.left) * ed.width / r.width, (e.clientY - r.top) * ed.height / r.height]; };
+  const saveUndo = () => { undo.push(ctx.getImageData(0, 0, ed.width, ed.height)); if (undo.length > 8) undo.shift(); };
   const dab = (x, y) => {
     const r = radius();
     ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1723,19 +1810,109 @@ function openEditor(orig, cut, note) {
     ctx.restore();
   };
   const line = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), st = Math.max(1, radius() / 3); for (let t = 0; t <= d; t += st) dab(a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d); dab(b[0], b[1]); };
+  const magic = p => { if (magicErase(ed, origData, p[0], p[1], +slider.value) > 0) sfx.crackle(.3); lastMagic = performance.now(); };
   ed.onpointerdown = e => {
     if (drawing !== null) return; drawing = e.pointerId; ed.setPointerCapture(e.pointerId);
-    undo.push(ctx.getImageData(0, 0, ed.width, ed.height)); if (undo.length > 6) undo.shift();
-    last = pos(e); dab(...last);
+    saveUndo(); last = pos(e);
+    if (tool === 'magic') magic(last); else dab(...last);
   };
-  ed.onpointermove = e => { if (e.pointerId !== drawing) return; const p = pos(e); line(last, p); last = p; };
+  ed.onpointermove = e => {
+    if (e.pointerId !== drawing) return; const p = pos(e);
+    if (tool === 'magic') { if (performance.now() - lastMagic > 90 && Math.hypot(p[0] - last[0], p[1] - last[1]) > 6) { magic(p); last = p; } }
+    else { line(last, p); last = p; }
+  };
   ed.onpointerup = ed.onpointercancel = e => { if (e.pointerId === drawing) drawing = null; };
   $('#undo', sh).onclick = () => { const u = undo.pop(); if (u) ctx.putImageData(u, 0, 0); };
-  $('#again', sh).onclick = openMaker;
+  $('#specks', sh).onclick = () => { saveUndo(); const n = cleanSpecks(ed); toast(n ? 'Specks cleaned up ✨' : 'No specks found'); sfx.tap(); };
+  const again = $('#again', sh); if (again) again.onclick = openMaker;
   $('#next', sh).onclick = () => {
     const t = trim(ed); if (!t) { toast('Oops, everything got erased! Undo or bring some back.'); return; }
-    openFinish(t);
+    opts.done(t);
   };
+}
+
+/* ----- batch: several photos at once ----- */
+async function processBatch(files) {
+  if (files.length > 20) { toast('Making the first 20 stickers'); files = files.slice(0, 20); }
+  batch = {items: files.map((f, i) => ({file: f, status: 'waiting', name: `Sticker #${stickers.size + i + 1}`})), level: 1, cancelled: false, running: true};
+  makerBusy = true; openBatch();
+  const b = batch;
+  for (let i = 0; i < b.items.length; i++) {
+    if (b.cancelled) break;
+    const it = b.items[i]; it.status = 'cutting'; updateCard(i);
+    try {
+      it.orig = await prepareImage(it.file);
+      const r = await autoCut(it.orig, (key, cur, tot) => { if (key.startsWith('fetch')) { it.dl = Math.round(cur / tot * 100); updateCard(i); } });
+      it.full = r.cut; it.note = r.note; it.final = trim(it.full);
+      it.status = !it.final ? 'empty' : r.note ? 'check' : 'done';
+    } catch (e) { it.status = 'error'; }
+    if (b.cancelled) break;
+    updateCard(i);
+  }
+  b.running = false; makerBusy = false;
+  if (batch === b) updateBatchFooter();
+}
+function openBatch() {
+  const b = batch;
+  const sh = openModal(`<div class="sheet batchsheet"><h2>Making ${b.items.length} stickers</h2>
+    <div class="batchgrid">${b.items.map((it, i) => `<div class="bcard" id="bc${i}">
+        <div class="bprev checker"></div>
+        <input type="text" class="bname" data-i="${i}" maxlength="28" value="${esc(it.name)}">
+        <div class="bstat"></div>
+        <div class="bacts"><button class="tool" data-edit="${i}">✏️ Fix</button><button class="tool" data-del="${i}">✕</button></div>
+      </div>`).join('')}</div>
+    <div class="row" style="justify-content:space-between">
+      <div class="seg" style="width:280px"><button data-l="0">Thin</button><button data-l="1">Medium</button><button data-l="2">Thick</button></div>
+      <div style="display:flex;gap:10px"><button class="btn ghost" id="bcancel">Cancel</button><button class="btn primary" id="badd">Add all to my book 📒</button></div>
+    </div></div>`);
+  sh.querySelectorAll('[data-l]').forEach(x => { x.classList.toggle('on', +x.dataset.l === b.level);
+    x.onclick = () => { b.level = +x.dataset.l; sh.querySelectorAll('[data-l]').forEach(y => y.classList.toggle('on', y === x)); b.items.forEach((it, i) => { it.preview = null; updateCard(i); }); sfx.tap(); }; });
+  sh.querySelectorAll('.bname').forEach(inp => inp.oninput = () => { b.items[+inp.dataset.i].name = inp.value; });
+  sh.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => {
+    const it = b.items[+x.dataset.edit]; if (!it.full) return;
+    openEditor(it.orig, it.full, it.note, {batch: true, done: t => { it.final = t; it.preview = null; it.status = 'done'; it.note = ''; openBatch(); }});
+  });
+  sh.querySelectorAll('[data-del]').forEach(x => x.onclick = () => { const it = b.items[+x.dataset.del]; it.removed = true; $('#bc' + x.dataset.del).style.display = 'none'; updateBatchFooter(); });
+  $('#bcancel', sh).onclick = () => { b.cancelled = true; batch = null; makerBusy = false; closeModal(); };
+  $('#badd', sh).onclick = () => addBatch();
+  b.items.forEach((it, i) => { updateCard(i); if (it.removed) $('#bc' + i).style.display = 'none'; });
+  updateBatchFooter();
+}
+function updateCard(i) {
+  if (!batch) return; const it = batch.items[i], el = $('#bc' + i); if (!el) return;
+  const pv = el.querySelector('.bprev'), stt = el.querySelector('.bstat');
+  if (it.final) {
+    if (!it.preview) it.preview = bordered(it.final, batch.level).toDataURL('image/png');
+    pv.innerHTML = `<img src="${it.preview}" alt="">`;
+  } else pv.innerHTML = it.status === 'cutting' ? '<div class="scissors">✂️</div>' : '';
+  stt.textContent = {waiting: 'Waiting…', cutting: it.dl != null && it.dl < 100 ? `Getting scissors ready ${it.dl}%` : 'Cutting…', done: 'Ready ✓',
+    check: 'Needs a fix ✏️', empty: 'Nothing found — tap Fix', error: "Couldn't open"}[it.status] || '';
+  stt.className = 'bstat ' + it.status;
+}
+function updateBatchFooter() {
+  if (!batch) return; const btn = $('#badd'); if (!btn) return;
+  const ready = batch.items.filter(it => !it.removed && it.final).length;
+  btn.disabled = batch.running || !ready;
+  btn.textContent = batch.running ? 'Cutting…' : `Add ${ready} to my book 📒`;
+}
+async function addBatch() {
+  const b = batch; if (!b || b.running) return;
+  const list = b.items.filter(it => !it.removed && it.final);
+  $('#badd').disabled = true; $('#badd').textContent = 'Adding…';
+  let lastId = null;
+  for (const it of list) { const st = await saveSticker(it.final, bordered(it.final, b.level), it.name.trim() || `Sticker #${stickers.size + 1}`); lastId = st.id; }
+  batch = null; closeModal();
+  if (!state.trayOpen) setTray(true); renderTray();
+  sfx.sparkle(); if (lastId) sparkles(trayList.querySelector(`[data-sid="${lastId}"]`));
+  toast(`${list.length} new stickers landed! ✈️`);
+}
+async function saveSticker(cut, stickerCanvas, name) {
+  const [stickerBlob, cutBlob] = await Promise.all([canvasToBlob(stickerCanvas), canvasToBlob(cut)]);
+  const st = {id: uid(), name, created: Date.now(), w: stickerCanvas.width, h: stickerCanvas.height, stickerBlob, cutBlob};
+  st.url = URL.createObjectURL(stickerBlob); stickerImg(st);
+  stickers.set(st.id, st);
+  try { await DB.put(dbRecord(st)); } catch (e) { toast("Couldn't save — storage may be full"); }
+  return st;
 }
 
 /* ----- trimming + white die-cut border ----- */
@@ -1794,11 +1971,7 @@ function openFinish(cut) {
   $('#add', sh).onclick = async () => {
     const btn = $('#add', sh); btn.disabled = true;
     const name = $('#finName', sh).value.trim() || `Sticker #${stickers.size + 1}`;
-    const [stickerBlob, cutBlob] = await Promise.all([canvasToBlob(stickerCanvas), canvasToBlob(cut)]);
-    const st = {id: uid(), name, created: Date.now(), w: stickerCanvas.width, h: stickerCanvas.height, stickerBlob, cutBlob};
-    st.url = URL.createObjectURL(stickerBlob); stickerImg(st);
-    stickers.set(st.id, st);
-    try { await DB.put(dbRecord(st)); } catch (e) { toast("Couldn't save — storage may be full"); }
+    const st = await saveSticker(cut, stickerCanvas, name);
     closeModal(); justMade = st.id; if (!state.trayOpen) setTray(true); renderTray(); justMade = null;
     sfx.sparkle(); sparkles(trayList.querySelector(`[data-sid="${st.id}"]`)); toast('New sticker landed! Drag it into your book ✈️');
   };
@@ -1832,7 +2005,7 @@ $('#newBtn').onclick = openMaker;
 function updateSoundBtn() { $('#soundBtn').textContent = state.muted ? '🔇' : '🔊'; }
 $('#soundBtn').onclick = () => { state.muted = !state.muted; updateSoundBtn(); save(); sfx.init(); sfx.tap(); };
 document.addEventListener('keydown', e => {
-  if (modal.classList.contains('on')) { if (e.key === 'Escape' && !makerBusy) closeModal(); return; }
+  if (modal.classList.contains('on')) { if (e.key === 'Escape' && !makerBusy && !batch) closeModal(); return; }
   if (e.key === 'ArrowRight') autoTurn(1); if (e.key === 'ArrowLeft') autoTurn(-1);
 });
 window.addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(layout, 80); });
