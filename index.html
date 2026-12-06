@@ -261,6 +261,9 @@ body.trayopen #trayTip{opacity:1}
 .tool.on{background:#7a3e22;color:#fff}
 .tools input[type=range]{width:150px;accent-color:#e07a5f}
 .slab{font-size:14px;color:#8a6d50}
+body.edittext .stickers{pointer-events:none}
+body.edittext .edt{outline:2px dashed rgba(255,90,60,.9);outline-offset:2px;border-radius:4px;cursor:text;background:rgba(255,230,150,.25)}
+.tbtn.on{background:rgba(255,255,255,.4)}
 .edwrap{position:relative;touch-action:none;overflow:hidden}
 .edwrap.dark{background:#16202b}
 .edstage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
@@ -318,6 +321,7 @@ body.trayopen #trayTip{opacity:1}
   <div class="brand glass">Lyzal's <span>Sticker Book</span><small id="ver"></small></div>
   <div class="tb glass">
     <button class="tbtn round" id="updBtn" title="Check for updates"><span>⟳</span></button>
+    <button class="tbtn round" id="editBtn" title="Edit book text">✏️</button>
     <button class="tbtn round" id="addPagesBtn" title="Add 2 pages">📄</button>
     <button class="tbtn round" id="soundBtn" title="Sound">🔊</button>
     <button class="tbtn primary" id="newBtn">✂️ New sticker</button>
@@ -368,7 +372,7 @@ body.trayopen #trayTip{opacity:1}
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '10';
+const APP_VERSION = '11';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -542,6 +546,31 @@ const WINGS_SVG = `<svg viewBox="0 0 200 50"><g fill="#ffd96a" stroke="#b8862b" 
 const STAR_SVG = c => `<svg viewBox="0 0 40 40"><path d="M20 3l5 10.6 11.6 1.3-8.7 7.8 2.5 11.4L20 28.2 9.6 34.1l2.5-11.4L3.4 14.9 15 13.6z" fill="${c}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
 function pageNumber(id) { return id.startsWith('p') ? +id.slice(1) : null; }
+/* editable book text (covers, inside cover, last page) */
+const TEXT_DEFAULTS = {
+  bp: 'BOARDING PASS', coverName: "Lyzal's", coverTitle: 'STICKER BOOK', flightL: 'FLIGHT', flight: 'LZ 001', seatL: 'SEAT', seat: '1A', gateL: 'GATE', gate: '★',
+  backNote: 'fly high, Lyzal ✈', bp2: 'BOARDING PASS', passengerL: 'PASSENGER', passenger: 'Lyzal', fromL: 'FROM', from: 'HOME', toL: 'TO', to: 'EVERYWHERE',
+  classL: 'CLASS', cls: 'FIRST', endNote: 'Ready for more adventures?'
+};
+const textVal = k => (state.texts && state.texts[k] != null) ? state.texts[k] : TEXT_DEFAULTS[k];
+const T = k => `<span class="edt" data-text="${k}">${esc(textVal(k))}</span>`;
+let editText = false;
+function setEditText(on) {
+  editText = on; document.body.classList.toggle('edittext', on); $('#editBtn').classList.toggle('on', on);
+  if (on) { deselect(); toast('Tap any text on the covers to change it'); }
+}
+function openTextEdit(k) {
+  const sh = openModal(`<div class="sheet" style="width:min(480px,90vw)"><h2>Change text</h2>
+    <div class="fin-side"><input type="text" id="te" maxlength="40" value="${esc(textVal(k))}"></div>
+    <div class="row"><button class="btn ghost" data-reset>Reset</button><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-ok>Save</button></div></div>`);
+  const inp = $('#te', sh); setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  const apply = v => { state.texts = state.texts || {}; if (v == null) delete state.texts[k]; else state.texts[k] = v; closeModal(); buildBook(); updateBrand(); save(); sfx.tap(); };
+  $('[data-ok]', sh).onclick = () => apply(inp.value.trim());
+  inp.onkeydown = e => { if (e.key === 'Enter') apply(inp.value.trim()); };
+  $('[data-reset]', sh).onclick = () => apply(null);
+  $('[data-x]', sh).onclick = closeModal;
+}
+function updateBrand() { const b = $('.brand'); if (b) b.firstChild.nodeValue = textVal('coverName') + ' '; }
 function pageSpec(id, side) {
   const r = rng(id + 'decor'), n = pageNumber(id) || 0;
   const sp = {id, side, n, paper: n % 3 === 0 ? 'kraft' : 'cream', pat: ['', 'dots', 'map', 'grid', '', 'map'][Math.floor(r() * 6)]};
@@ -562,22 +591,22 @@ function pageSpec(id, side) {
 function decorHTML(id, side) {
   if (id === 'cover') return `<div class="paper cover"><div class="stitch"></div><div class="band"></div>
       <div class="wings">${WINGS_SVG}</div>
-      <div class="coverlabel"><div class="bphead">${PLANE('#fff')} BOARDING PASS</div><h1>Lyzal's</h1><h2>STICKER BOOK</h2>
-        <div class="bpfoot"><span>FLIGHT<b>LZ 001</b></span><span>SEAT<b>1A</b></span><span>GATE<b>★</b></span></div></div>
+      <div class="coverlabel"><div class="bphead">${PLANE('#fff')} ${T('bp')}</div><h1>${T('coverName')}</h1><h2>${T('coverTitle')}</h2>
+        <div class="bpfoot"><span>${T('flightL')}<b>${T('flight')}</b></span><span>${T('seatL')}<b>${T('seat')}</b></span><span>${T('gateL')}<b>${T('gate')}</b></span></div></div>
       <div class="cstar" style="left:62%;top:63%;width:9%;transform:rotate(12deg)">${STAR_SVG('#ffd96a')}</div>
       <div class="cstar" style="left:14%;top:65%;width:7%;transform:rotate(-20deg)">${STAR_SVG('#7fb3d9')}</div>
       <div class="covercount"></div><div class="coverhint">swipe to take off ‹‹</div></div>`;
-  if (id === 'back') return `<div class="paper cover"><div class="stitch"></div><div class="backplane">${PLANE('#ffe0a0')}</div><div class="backmark">fly high, Lyzal ✈</div></div>`;
+  if (id === 'back') return `<div class="paper cover"><div class="stitch"></div><div class="backplane">${PLANE('#ffe0a0')}</div><div class="backmark">${T('backNote')}</div></div>`;
   let html = '';
   const r = rng(id + 'decor');
   if (id === 'inside') {
     html = `<div class="paper kraft"></div><div class="washi tl" style="${washiBg(1)}"></div><div class="washi br" style="${washiBg(2)}"></div>
-      <div class="nameplate"><div class="bphead">${PLANE('#fff')} BOARDING PASS</div>
-        <div class="npbody"><p>PASSENGER</p><b>Lyzal</b></div>
-        <div class="nprow"><span>FROM<br><b>HOME</b></span><span>TO<br><b>EVERYWHERE</b></span><span>CLASS<br><b>FIRST</b></span></div></div>`;
+      <div class="nameplate"><div class="bphead">${PLANE('#fff')} ${T('bp2')}</div>
+        <div class="npbody"><p>${T('passengerL')}</p><b>${T('passenger')}</b></div>
+        <div class="nprow"><span>${T('fromL')}<br><b>${T('from')}</b></span><span>${T('toL')}<br><b>${T('to')}</b></span><span>${T('classL')}<br><b>${T('cls')}</b></span></div></div>`;
   } else if (id === 'endpaper') {
     html = `<div class="paper kraft"></div><div class="washi tr" style="${washiBg(4)}"></div>
-      <div class="endnote"><p>Ready for more adventures?</p><button class="addpages" data-addpages>✈️ Add 2 more pages</button></div>`;
+      <div class="endnote"><p>${T('endNote')}</p><button class="addpages" data-addpages>✈️ Add 2 more pages</button></div>`;
   } else {
     const sp = pageSpec(id, side);
     html = `<div class="paper ${sp.paper} ${sp.pat}"></div>`;
@@ -624,7 +653,7 @@ function stickerEl(id, pl) {
   el.className = 'sticker' + (id === selected ? ' selected' : ''); el.dataset.sid = id;
   applyPl(el, pl);
   el.innerHTML = `<div class="art"><img src="${st.url}" alt=""><div class="sheen" style="-webkit-mask-image:url(${st.url});mask-image:url(${st.url})"></div></div>` +
-    (pl.label !== false ? `<div class="label">${esc(st.name)}<small>${fmtDate(st.created)}</small></div>` : '');
+    (pl.label !== false && st.name ? `<div class="label">${esc(st.name)}<small>${fmtDate(st.created)}</small></div>` : '');
   return el;
 }
 function applyPl(el, pl) {
@@ -893,7 +922,7 @@ function drawPageTexture(id, side) {
     const w = pl.s * W, h = w * st.h / st.w;
     x.save(); x.translate(pl.x * W, pl.y * H); x.rotate(pl.r * DEG);
     if (im.complete && im.naturalWidth) { x.save(); x.shadowColor = 'rgba(60,35,15,.34)'; x.shadowBlur = 7; x.shadowOffsetY = 3; x.drawImage(im, -w / 2, -h / 2, w, h); x.restore(); } else complete = false;
-    if (pl.label !== false) { const fs = W * .045; x.fillStyle = '#5a3f2c'; x.textAlign = 'center'; x.textBaseline = 'top';
+    if (pl.label !== false && st.name) { const fs = W * .045; x.fillStyle = '#5a3f2c'; x.textAlign = 'center'; x.textBaseline = 'top';
       x.font = `700 ${fs}px Caveat, cursive`; x.fillText(st.name, 0, h / 2 + 4);
       x.globalAlpha = .7; x.font = `500 ${fs * .68}px Caveat, cursive`; x.fillText(fmtDate(st.created), 0, h / 2 + 4 + fs * .95); }
     x.restore();
@@ -1114,6 +1143,7 @@ document.addEventListener('pointerdown', e => {
   }
   if (gest || turn || sdrag) return;
   const tgt = e.target;
+  if (editText && tgt.closest('.edt')) { const k = tgt.closest('.edt').dataset.text; setTimeout(() => openTextEdit(k), 0); return; }
   if (tgt.closest('#modal,#topbar,.menu,button,input')) return;
   if (tgt.closest('#selHandle')) { beginHandle(e); return; }
   const sEl = tgt.closest('[data-sid]');
@@ -1599,16 +1629,16 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 function openRename(id) {
   const st = stickers.get(id);
   const sh = openModal(`<div class="sheet" style="width:min(460px,90vw)"><h2>Name your sticker</h2>
-    <div class="fin-side"><input type="text" id="rn" maxlength="28" value="${esc(st.name)}"></div>
+    <div class="fin-side"><input type="text" id="rn" maxlength="28" value="${esc(st.name)}" placeholder="No name"></div>
     <div class="row"><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-ok>Save</button></div></div>`);
   const inp = $('#rn', sh); setTimeout(() => { inp.focus(); inp.select(); }, 50);
-  const ok = async () => { st.name = inp.value.trim() || st.name; closeModal(); await DB.put(dbRecord(st)); if (state.place[id]) { renderStickers(state.place[id].page); select(id, true); } renderTray(); };
+  const ok = async () => { st.name = inp.value.trim(); closeModal(); await DB.put(dbRecord(st)); if (state.place[id]) { renderStickers(state.place[id].page); select(id, true); } renderTray(); };
   $('[data-ok]', sh).onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
   $('[data-x]', sh).onclick = closeModal;
 }
 function openDelete(id) {
   const st = stickers.get(id);
-  const sh = openModal(`<div class="sheet" style="width:min(460px,90vw)"><h2>Delete “${esc(st.name)}”?</h2>
+  const sh = openModal(`<div class="sheet" style="width:min(460px,90vw)"><h2>Delete ${st.name ? '“' + esc(st.name) + '”' : 'this sticker'}?</h2>
     <p class="msg">This sticker will be gone from the book for good.</p>
     <div class="row"><button class="btn ghost" data-x>Keep it</button><button class="btn danger" data-ok>Delete</button></div></div>`);
   $('[data-x]', sh).onclick = closeModal;
@@ -1622,7 +1652,7 @@ function openDelete(id) {
 function safeName(s) { return (s || 'sticker').replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '-') || 'sticker'; }
 function openExport(id) {
   const st = stickers.get(id);
-  const sh = openModal(`<div class="sheet" style="width:min(520px,92vw)"><h2>Save “${esc(st.name)}”</h2>
+  const sh = openModal(`<div class="sheet" style="width:min(520px,92vw)"><h2>Save ${st.name ? '“' + esc(st.name) + '”' : 'sticker'}</h2>
     <div class="expprev checker"><img src="${st.url}" alt="" id="expImg"></div>
     <div class="row" style="justify-content:center"><button class="btn primary" data-k="sticker">⭐ Sticker with border</button><button class="btn" data-k="cut">✂️ Just the cutout</button></div>
     <p class="hint">On the share menu, tap <b>Save Image</b> to keep it in Photos, or <b>AirDrop</b> it to a phone.</p>
@@ -1939,7 +1969,7 @@ function openEditor(orig, cut, note, opts) {
 /* ----- batch: several photos at once ----- */
 async function processBatch(files) {
   if (files.length > 20) { toast('Making the first 20 stickers'); files = files.slice(0, 20); }
-  batch = {items: files.map((f, i) => ({file: f, status: 'waiting', name: `Sticker #${stickers.size + i + 1}`})), level: 1, cancelled: false, running: true};
+  batch = {items: files.map((f, i) => ({file: f, status: 'waiting', name: ''})), level: 1, cancelled: false, running: true};
   makerBusy = true; openBatch();
   const b = batch;
   for (let i = 0; i < b.items.length; i++) {
@@ -1962,7 +1992,7 @@ function openBatch() {
   const sh = openModal(`<div class="sheet batchsheet"><h2>Making ${b.items.length} stickers</h2>
     <div class="batchgrid">${b.items.map((it, i) => `<div class="bcard" id="bc${i}">
         <div class="bprev checker"></div>
-        <input type="text" class="bname" data-i="${i}" maxlength="28" value="${esc(it.name)}">
+        <input type="text" class="bname" data-i="${i}" maxlength="28" value="${esc(it.name)}" placeholder="Name (optional)">
         <div class="bstat"></div>
         <div class="bacts"><button class="tool" data-edit="${i}">✏️ Fix</button><button class="tool" data-del="${i}">✕</button></div>
       </div>`).join('')}</div>
@@ -2005,7 +2035,7 @@ async function addBatch() {
   const list = b.items.filter(it => !it.removed && it.final);
   $('#badd').disabled = true; $('#badd').textContent = 'Adding…';
   let lastId = null;
-  for (const it of list) { const st = await saveSticker(it.final, bordered(it.final, b.level), it.name.trim() || `Sticker #${stickers.size + 1}`); lastId = st.id; }
+  for (const it of list) { const st = await saveSticker(it.final, bordered(it.final, b.level), it.name.trim()); lastId = st.id; }
   batch = null; closeModal();
   if (!state.trayOpen) setTray(true); renderTray();
   sfx.sparkle(); if (lastId) sparkles(trayList.querySelector(`[data-sid="${lastId}"]`));
@@ -2064,7 +2094,7 @@ function openFinish(cut) {
   const sh = openModal(`<div class="sheet"><h2>Your new sticker!</h2>
     <div class="finish"><div class="finprev"><img id="finImg" alt=""></div>
       <div class="fin-side">
-        <label>Sticker name</label><input type="text" id="finName" maxlength="28" placeholder="What is it?">
+        <label>Sticker name (optional)</label><input type="text" id="finName" maxlength="28" placeholder="No name">
         <div class="date">Collected ${fmtDate(Date.now())}</div>
         <label>White border</label><div class="seg"><button data-l="0">Thin</button><button data-l="1" class="on">Medium</button><button data-l="2">Thick</button></div>
       </div></div>
@@ -2075,7 +2105,7 @@ function openFinish(cut) {
   sh.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { level = +b.dataset.l; sh.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', x === b)); draw(); sfx.tap(); });
   $('#add', sh).onclick = async () => {
     const btn = $('#add', sh); btn.disabled = true;
-    const name = $('#finName', sh).value.trim() || `Sticker #${stickers.size + 1}`;
+    const name = $('#finName', sh).value.trim();
     const st = await saveSticker(cut, stickerCanvas, name);
     closeModal(); justMade = st.id; if (!state.trayOpen) setTray(true); renderTray(); justMade = null;
     sfx.sparkle(); sparkles(trayList.querySelector(`[data-sid="${st.id}"]`)); toast('New sticker landed! Drag it into your book ✈️');
@@ -2104,6 +2134,7 @@ function addPages() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-addpages]')) addPages(); });
 $('#addPagesBtn').onclick = addPages;
+$('#editBtn').onclick = () => { sfx.init(); sfx.tap(); setEditText(!editText); };
 $('#prevBtn').onclick = () => autoTurn(-1);
 $('#nextBtn').onclick = () => autoTurn(1);
 $('#newBtn').onclick = openMaker;
@@ -2152,7 +2183,7 @@ function buildSky() {
   } catch (e) { console.warn(e); toast("Saving isn't available in this browser mode"); }
   state.p = clamp(state.p | 0, 0, N());
   document.body.classList.toggle('trayopen', !!state.trayOpen);
-  updateSoundBtn(); buildBook(); renderTray(); layout();
+  updateSoundBtn(); buildBook(); renderTray(); layout(); updateBrand();
   $('#ver').textContent = 'v' + APP_VERSION + (PageCurl.ok ? '' : ' · basic pages');
   if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname);
   setTimeout(() => checkUpdate(false), 2500);
