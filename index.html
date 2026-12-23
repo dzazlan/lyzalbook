@@ -55,8 +55,10 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
   padding:calc(env(safe-area-inset-top) + 8px) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));z-index:60;pointer-events:none}
 #topbar > *{pointer-events:auto}
 .brand{font-family:'Caveat',cursive;font-weight:700;font-size:27px;color:#fff;text-shadow:0 1px 2px rgba(20,60,100,.4);white-space:nowrap;padding:3px 18px 4px;border-radius:999px}
-.brand span{color:#ffe28a}
-#ver{font-family:'Fredoka',sans-serif;font-size:11px;font-weight:500;color:rgba(255,255,255,.85);text-shadow:none;vertical-align:middle;margin-left:4px}
+.brand{display:flex;align-items:center;gap:4px}
+.brand-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#brandTitle{color:#ffe28a}
+#ver{font-family:'Fredoka',sans-serif;font-size:11px;font-weight:500;color:rgba(255,255,255,.85);text-shadow:none;vertical-align:middle;margin-left:4px;flex-shrink:0}
 .tb{display:flex;gap:4px;padding:5px;border-radius:999px}
 .tbtn{position:relative;height:40px;min-width:40px;border-radius:20px;border:none;background:transparent;color:#fff;font-weight:600;font-size:15px;
   padding:0 15px;display:flex;align-items:center;justify-content:center;gap:6px;text-shadow:0 1px 2px rgba(20,50,90,.35);transition:background .2s,transform .15s}
@@ -170,6 +172,9 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 .sticker.stuck img{animation:stickshadow .45s ease-out}
 @keyframes stickshadow{0%{filter:drop-shadow(0 16px 14px rgba(40,20,5,.35))}100%{}}
 
+/* A temporary contact print, clipped to the destination page just like the sticker. */
+.placement-trace{position:absolute;z-index:4;transform:translate(-50%,-50%) rotate(var(--r));pointer-events:none;opacity:.13}
+.placement-trace img{display:block;width:100%;height:auto;filter:grayscale(1) brightness(.55) drop-shadow(0 1px 1px rgba(30,15,5,.45))}
 /* floating (peeled) sticker */
 #dragLayer{position:fixed;inset:0;pointer-events:none;z-index:80}
 .floating{position:fixed;left:0;top:0;will-change:transform;transition:width .25s ease}
@@ -424,7 +429,7 @@ body[data-personalized="yes"] .glass{background:linear-gradient(180deg,rgba(255,
 <body>
 <div id="sky"></div>
 <div id="topbar">
-  <div class="brand glass">Lyzal's <span>Sticker Book</span><small id="ver"></small></div>
+  <div class="brand glass"><span class="brand-text"><span id="brandName">Lyzal's</span> <span id="brandTitle">Sticker Book</span></span><small id="ver"></small></div>
   <div class="tb glass">
     <button class="tbtn round" id="updBtn" aria-label="Check for updates" title="Check for updates"><span>⟳</span></button>
     <button class="tbtn" id="designBtn" aria-label="Design my book" title="Design my book">🎨 <span class="design-label">Design</span></button>
@@ -479,7 +484,7 @@ body[data-personalized="yes"] .glass{background:linear-gradient(180deg,rgba(255,
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '12.2';
+const APP_VERSION = '12.3';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -780,7 +785,7 @@ function coverBackEmblem(d) {
   const a=motifArt(d.motif);return a?'<img class="back-emblem" src="'+a.url+'" alt="">':'';
 }
 function openDesignStudio() {
-  if (turn || gest || sdrag || makerBusy || batch) { toast('Finish your current action first'); return; }
+  if (turn || gest || sdrag || lastDrag || makerBusy || batch) { toast('Finish your current action first'); return; }
   setEditText(false); sfx.init(); sfx.tap();
   let draft={...bookDesign()}, texts={...(state.texts||{})}, photoJob=0, applying=false;
   const option=(k)=>'<div class="design-options">'+DESIGN_OPTIONS[k].map(([v,label])=>'<button class="design-choice" data-key="'+k+'" data-choice="'+v+'" type="button">'+label+'</button>').join('')+'</div>';
@@ -887,7 +892,15 @@ function openTextEdit(k) {
   $('[data-reset]', sh).onclick = () => apply(null);
   $('[data-x]', sh).onclick = closeModal;
 }
-function updateBrand() { const b = $('.brand'); if (b) { b.firstChild.nodeValue = textVal('coverName') ? textVal('coverName') + ' ' : ''; b.querySelector('span').textContent = state.texts && state.texts.coverTitle != null ? textVal('coverTitle') : 'Sticker Book'; } }
+function updateBrand() {
+  const name = String(textVal('coverName') ?? '').trim();
+  const title = state.texts?.coverTitle != null ? String(textVal('coverTitle')).trim() : 'Sticker Book';
+  $('#brandName').textContent = name;
+  $('#brandTitle').textContent = title;
+  const full = [name, title].filter(Boolean).join(' ') || 'Sticker Book';
+  $('.brand').title = full;
+  document.title = full;
+}
 function pageSpec(id, side, d = bookDesign()) {
   const r = rng(id + 'decor'), n = pageNumber(id) || 0;
   const sp = {id, side, n, paper: n % 3 === 0 ? 'kraft' : 'cream', pat: ['', 'dots', 'map', 'grid', '', 'map'][Math.floor(r() * 6)]};
@@ -1454,7 +1467,7 @@ function finishTurn() {
   save();
 }
 function autoTurn(dir) {
-  if (turn || gest || sdrag) return;
+  if (turn || gest || sdrag || lastDrag) return;
   const leaf = dir > 0 ? state.p : state.p - 1;
   if (leaf >= 0 && leaf < N() && isSoft(leaf)) { autoSoft(leaf, dir); return; }
   if (dir > 0 && state.p < N()) { startTurn(state.p, 0); turn.start = 0; turn.drag = false; turn.target = 180; turn.v = 260; }
@@ -1474,6 +1487,34 @@ function pageAt(x, y) {
   return null;
 }
 function overTray(y) { return y > trayEl.getBoundingClientRect().top; }
+// One calculation for the live contact print and the saved drop. Sway/lift are
+// visual only; the print shows the sticker at its true, flat size and rotation.
+function placementAt(x, y, cx, cy, w, rot) {
+  if (overTray(y)) return null;
+  const page = pageAt(x, y), face = page && faceEls[page];
+  if (!face) return null;
+  const fr = face.getBoundingClientRect();
+  if (!fr.width || !fr.height) return null;
+  return {page, x: clamp((cx - fr.left) / fr.width, .03, .97), y: clamp((cy - fr.top) / fr.height, .03, .97), s: w / fr.width, r: rot};
+}
+let placementTrace = null;
+function showPlacement(st, pl) {
+  if (!pl || !faceEls[pl.page]) { clearPlacement(); return; }
+  if (!placementTrace) {
+    placementTrace = document.createElement('div');
+    placementTrace.className = 'placement-trace'; placementTrace.setAttribute('aria-hidden', 'true');
+    placementTrace.append(document.createElement('img'));
+    placementTrace.firstChild.alt = '';
+  }
+  if (placementTrace.firstChild.getAttribute('src') !== st.url) placementTrace.firstChild.src = st.url;
+  if (placementTrace.parentNode !== faceEls[pl.page]) faceEls[pl.page].append(placementTrace);
+  applyPl(placementTrace, pl);
+}
+function clearPlacement() { if (placementTrace) placementTrace.remove(); placementTrace = null; }
+function savePlacement(g, pl) {
+  const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === pl.page).map(p => p.z)) + 1;
+  state.place[g.id] = {...pl, z, label: g.origin ? g.origin.label : true};
+}
 
 document.addEventListener('pointerdown', e => {
   sfx.init();
@@ -1482,7 +1523,7 @@ document.addEventListener('pointerdown', e => {
     if (gest.pointers.size === 2) beginTransform();
     return;
   }
-  if (gest || turn || sdrag) return;
+  if (gest || turn || sdrag || lastDrag) return;
   const tgt = e.target;
   if (editText && tgt.closest('.edt')) { const k = tgt.closest('.edt').dataset.text; setTimeout(() => openTextEdit(k), 0); return; }
   if (tgt.closest('#modal,#topbar,.menu,button,input')) return;
@@ -1513,10 +1554,16 @@ window.addEventListener('pointermove', e => {
       if (Math.hypot(dx, dy) > 9) {
         // in the tray, a sideways touch swipe scrolls the list (the browser cancels the pointer); upward drags peel
         if (g.from === 'tray' && e.pointerType === 'touch' && Math.abs(dx) > Math.abs(dy) * 1.4 && dy > -20) { gest = null; return; }
+        // Capture only after the drag threshold, so tray scrolling and two-finger
+        // gestures continue to behave naturally.
+        try { dragLayer.setPointerCapture(g.pid); } catch (_) {}
         beginDrag();
       }
     }
-    if (g.mode === 'drag' && e.pointerId === g.pid) moveDrag(e.clientX, e.clientY);
+    if (g.mode === 'drag' && e.pointerId === g.pid) {
+      if (e.pointerType === 'mouse' && e.buttons === 0) { cancelStickerActivity(); return; }
+      moveDrag(e.clientX, e.clientY);
+    }
   } else if (g.type === 'page') {
     if (e.pointerId !== g.pid) return;
     const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
@@ -1553,9 +1600,9 @@ function endPointer(e) {
     if (e.pointerId !== g.pid) { g.pointers.delete(e.pointerId); return; }
     gest = null;
     if (g.mode === 'pending') {
-      if (e.type === 'pointercancel') return;
+      if (e.type !== 'pointerup') return;
       if (g.from === 'tray') placeFromTray(g.id); else select(selected === g.id ? null : g.id);
-    } else if (g.mode === 'drag') endDrag(e.clientX, e.clientY, g, e.type === 'pointercancel');
+    } else if (g.mode === 'drag') endDrag(e.clientX, e.clientY, g, e.type !== 'pointerup');
   } else if (g.type === 'page') {
     if (e.pointerId !== g.pid) return;
     gest = null;
@@ -1571,6 +1618,11 @@ function endPointer(e) {
 }
 window.addEventListener('pointerup', endPointer);
 window.addEventListener('pointercancel', endPointer);
+dragLayer.addEventListener('lostpointercapture', e => {
+  if (e.target === dragLayer && gest?.type === 'sticker' && gest.mode === 'drag' && gest.pid === e.pointerId) endPointer(e);
+});
+window.addEventListener('blur', cancelStickerActivity);
+document.addEventListener('visibilitychange', () => { if (document.hidden) cancelStickerActivity(); });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
 
@@ -1623,10 +1675,29 @@ function moveDragDOM(x, y, first) {
   g.fl.style.transform = `translate(${x - g.offX}px,${y - g.offY}px) translate(-50%,-50%) rotate(${g.rot}deg)`;
   if (!first) setPeel(g, clamp(g.vx * .012, -14, 14));
   trayEl.classList.toggle('droptarget', overTray(y));
+  showPlacement(stickers.get(g.id), placementAt(x, y, x - g.offX, y - g.offY, g.w, g.rot));
 }
 let lastDrag = null;
+function finishDOMDrag(g) {
+  g.fl.remove(); g.el.style.visibility = '';
+  if (lastDrag === g) lastDrag = null;
+}
+function cancelStickerActivity() {
+  const g = gest;
+  if (g?.type === 'sticker') {
+    gest = null;
+    if (g.mode === 'transform') save();
+    if (g.mode === 'drag') {
+      try { if (dragLayer.hasPointerCapture(g.pid)) dragLayer.releasePointerCapture(g.pid); } catch (_) {}
+      if (!sdrag && g.fl) finishDOMDrag(g);
+    }
+  }
+  if (lastDrag) finishDOMDrag(lastDrag);
+  if (sdrag) finishStick(sdrag); // committed drops stay saved; unfinished peels return to their source
+  clearPlacement(); trayEl.classList.remove('droptarget', 'droptarget-ready');
+}
 function endDragDOM(x, y, g, cancelled) {
-  trayEl.classList.remove('droptarget');
+  clearPlacement(); trayEl.classList.remove('droptarget', 'droptarget-ready');
   const fl = g.fl;
   const cx = x - g.offX, cy = y - g.offY;
   if (cancelled) x = y = -9999;
@@ -1635,20 +1706,15 @@ function endDragDOM(x, y, g, cancelled) {
     delete state.place[g.id];
     fl.classList.add('home'); fl.style.opacity = 0;
     fl.style.transform = `translate(${cx}px,${y + 60}px) translate(-50%,-50%) scale(.4)`;
-    setTimeout(() => fl.remove(), 320);
+    lastDrag = g; setTimeout(() => { if (lastDrag === g) finishDOMDrag(g); }, 320);
     if (oldPage) renderStickers(oldPage);
     renderTray(); if (!state.trayOpen) setTray(true);
     sfx.stick(); save(); return;
   }
-  const page = pageAt(x, y);
-  if (page) {
-    const fr = faceEls[page].getBoundingClientRect();
-    const oldPage = state.place[g.id] && state.place[g.id].page;
-    const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
-    state.place[g.id] = {
-      page, x: clamp((cx - fr.left) / fr.width, .03, .97), y: clamp((cy - fr.top) / fr.height, .03, .97),
-      s: g.w / fr.width, r: g.rot, z, label: g.origin ? g.origin.label : true
-    };
+  const pl = cancelled ? null : placementAt(x, y, cx, cy, g.w, g.rot);
+  if (pl) {
+    const page = pl.page, oldPage = state.place[g.id]?.page;
+    savePlacement(g, pl);
     fl.remove();
     if (oldPage && oldPage !== page) renderStickers(oldPage);
     renderStickers(page);
@@ -1662,7 +1728,7 @@ function endDragDOM(x, y, g, cancelled) {
   fl.style.width = sr.w + 'px';
   fl.style.transform = `translate(${sr.cx}px,${sr.cy}px) translate(-50%,-50%) rotate(${sr.rot}deg)`;
   fl.querySelector('.peel').style.transform = 'none';
-  setTimeout(() => { fl.remove(); g.el.style.visibility = ''; if (g.from === 'page') { const el = stickerElById(g.id); if (el) { el.classList.add('stuck'); setTimeout(() => el.classList.remove('stuck'), 500); } } }, 330);
+  lastDrag = g; setTimeout(() => { if (lastDrag === g) finishDOMDrag(g); }, 330);
   sfx.whoosh();
 }
 function placeFromTrayDOM(id) {
@@ -1703,6 +1769,9 @@ function stickerTex(st) {
   return st.gl;
 }
 function canGLStick(st) { const im = stickerImg(st); return StickCurl.ok && im.complete && im.naturalWidth > 0; }
+stickCv.addEventListener('webglcontextlost', e => {
+  e.preventDefault(); StickCurl.ok = false; cancelStickerActivity();
+});
 const easeIO = u => u < 0 ? 0 : u > 1 ? 1 : .5 - .5 * Math.cos(Math.PI * u);
 
 function beginDrag() {
@@ -1712,15 +1781,17 @@ function beginDrag() {
   if (g.from === 'page') {
     const pl = state.place[g.id]; const fr = faceEls[pl.page].getBoundingClientRect();
     g.origin = {...pl};
-    startStick(g, st, fr.left + pl.x * fr.width, fr.top + pl.y * fr.height, pl.s * fr.width, pl.r, g.sx, g.sy, 'peel');
+    if (!startStick(g, st, fr.left + pl.x * fr.width, fr.top + pl.y * fr.height, pl.s * fr.width, pl.r, g.sx, g.sy, 'peel')) return beginDragDOM();
   } else {
     const ir = g.el.querySelector('img').getBoundingClientRect();
-    startStick(g, st, ir.left + ir.width / 2, ir.top + ir.height / 2, ir.width, 0, g.sx, g.sy, 'hold');
+    if (!startStick(g, st, ir.left + ir.width / 2, ir.top + ir.height / 2, ir.width, 0, g.sx, g.sy, 'hold')) return beginDragDOM();
     sdrag.wT = defaultS(st) * bookRect().width / 2; sdrag.offX = sdrag.offY = 0;
     sfx.peel(.22);
   }
 }
 function startStick(g, st, cx, cy, w, rot, fx, fy, phase) {
+  let tex;
+  try { tex = stickerTex(st); } catch (e) { console.warn('Sticker texture unavailable', e); StickCurl.ok = false; return false; }
   g.el.style.visibility = 'hidden';
   const W = w, H = w * st.h / st.w;
   const ox = fx - cx, oy = fy - cy, c = Math.cos(-rot * DEG), s = Math.sin(-rot * DEG);
@@ -1730,11 +1801,11 @@ function startStick(g, st, cx, cy, w, rot, fx, fy, phase) {
   const L = Math.hypot(lx, ly), n0 = {x: lx / L, y: ly / L};
   const t = Math.abs(n0.x) * W / 2 + Math.abs(n0.y) * H / 2;
   const C = {x: W / 2 + n0.x * t, y: H / 2 + n0.y * t};                          // the edge point being lifted
-  sdrag = {g, st, tex: stickerTex(st), cx, cy, w, wT: w, ar: st.h / st.w, rot, phase, n0, t, G, C,
-    P: {...C}, V: {x: 0, y: 0}, Pt: {...C}, lift: phase === 'hold' ? 0 : 0, sway: 0, alpha: 1,
+  sdrag = {g, st, tex, cx, cy, w, wT: w, ar: st.h / st.w, rot, phase, n0, t, G, C,
+    P: {...C}, V: {x: 0, y: 0}, Pt: {...C}, lift: 0, sway: 0, alpha: 1,
     px: fx, py: fy, vx: 0, offX: ox, offY: oy, start: {cx, cy, w, rot}, lay: 0, peeled: 0, tPhase: 0};
   stickCv.style.display = 'block';
-  renderStick(); stickLoop();
+  stickLoop(sdrag); return true;
 }
 function moveDrag(x, y) {
   if (sdrag) { sdrag.px = x; sdrag.py = y; return; }
@@ -1744,14 +1815,34 @@ function toLocal(d, x, y) {   // screen -> the sticker's own (unlifted) coordina
   const c = Math.cos(-d.rot * DEG), s = Math.sin(-d.rot * DEG), ox = x - d.cx, oy = y - d.cy;
   return {x: d.w / 2 + ox * c - oy * s, y: d.w * d.ar / 2 + ox * s + oy * c};
 }
+function flatStickGeom(d) {
+  // Unlike a page corner, a sticker edge can be grabbed from ANY direction.
+  // Put the curl plane beyond the entire sheet (also after the sticker grows).
+  const W = d.w, H = W * d.ar, n = d.n0;
+  const t = Math.abs(n.x) * W / 2 + Math.abs(n.y) * H / 2 + 2;
+  return {A0: {x: W / 2 + n.x * t, y: H / 2 + n.y * t}, n, r: .3, bend: 0, zmax: W + H};
+}
 function stickGeom(d) {
-  const W = d.w, H = d.w * d.ar, size = Math.min(W, H);
-  if (d.phase === 'lay') {                       // smoothing down from the far edge towards the grab edge
-    const u = easeIO(d.lay), s = 2 * d.t * (1 - u);
-    return {A0: {x: d.C.x - d.n0.x * s, y: d.C.y - d.n0.y * s}, n: d.n0, r: Math.max(6, size * .3), bend: .62 * Math.min(1, d.lay * 4), zmax: W + H};
+  const W = d.w, H = W * d.ar, size = Math.min(W, H);
+  if (d.phase === 'lay') {
+    // Use the current size, not the original tray thumbnail's curl axis.
+    const flat = flatStickGeom(d), t = Math.abs(d.n0.x) * W / 2 + Math.abs(d.n0.y) * H / 2 + 2;
+    const s = 2 * t * (1 - easeIO(d.lay));
+    return {...flat, A0: {x: flat.A0.x - d.n0.x * s, y: flat.A0.y - d.n0.y * s}, r: Math.max(6, size * .3), bend: .62 * Math.min(1, d.lay * 4, (1 - d.lay) * 6)};
   }
+  if (!['peel', 'restick', 'free'].includes(d.phase) || Math.hypot(d.C.x - d.P.x, d.C.y - d.P.y) < .65) return flatStickGeom(d);
   const g = curlGeom(d.C, d.P, clamp(size * .14, 4, 44));
   return {...g, bend: 10, zmax: 2 * g.r + .001};
+}
+function heldPlacement(d, x = d.px, y = d.py) {
+  const k = d.wT / d.start.w;
+  return placementAt(x, y, x - d.offX * k, y - d.offY * k, d.wT, d.rot);
+}
+function layTarget(d) {
+  const pl = d.placement;
+  if (!pl || !faceEls[pl.page]) return null;
+  const fr = faceEls[pl.page].getBoundingClientRect();
+  return {cx: fr.left + pl.x * fr.width, cy: fr.top + pl.y * fr.height, w: pl.s * fr.width, rot: pl.r};
 }
 function renderStick() {
   const d = sdrag, W = d.w, H = d.w * d.ar, sc = 1 + .06 * d.lift, a = (d.rot + d.sway) * DEG;
@@ -1766,81 +1857,111 @@ function fullyPeeled(d, g) {   // every corner beyond the curl line = nothing le
   const W = d.w, H = d.w * d.ar;
   return [[0, 0], [W, 0], [0, H], [W, H]].every(([x, y]) => (x - g.A0.x) * g.n.x + (y - g.A0.y) * g.n.y > 1);
 }
-function stickLoop() {
+function stickLoop(d) {
   let last = performance.now();
   const step = now => {
-    const d = sdrag; if (!d) return;
-    const dt = clamp((now - last) / 1000, .004, .033); last = now;
-    const ease = k => 1 - Math.exp(-dt * k);
-    if (d.phase === 'peel') {
-      const F = toLocal(d, d.px, d.py);
-      d.Pt = {x: d.C.x + (F.x - d.G.x) * 2, y: d.C.y + (F.y - d.G.y) * 2};
-      const k = ease(30); d.P.x += (d.Pt.x - d.P.x) * k; d.P.y += (d.Pt.y - d.P.y) * k;
-      const D = Math.hypot(d.C.x - d.P.x, d.C.y - d.P.y);
-      if (D > d.peeled + 3) { sfx.crackle(Math.min(1, (D - d.peeled) / 25)); d.peeled = D; }
-      else if (D < d.peeled - 20) d.peeled = D;
-    } else if (d.phase === 'restick') {
-      const ax = 170 * (d.C.x - d.P.x) - 24 * d.V.x, ay = 170 * (d.C.y - d.P.y) - 24 * d.V.y;
-      d.P.x += (d.V.x += ax * dt) * dt; d.P.y += (d.V.y += ay * dt) * dt;
-    } else if (d.phase === 'free') {             // just came off: unfold and lift into the hand
-      d.tPhase += dt / .26; const u = easeIO(d.tPhase);
-      d.P.x = d.Pf.x + (d.C.x - d.Pf.x) * u; d.P.y = d.Pf.y + (d.C.y - d.Pf.y) * u;
-      d.lift = u;
-      d.cx = d.start.cx + (d.px - d.offX - d.start.cx) * u; d.cy = d.start.cy + (d.py - d.offY - d.start.cy) * u;
-      if (d.tPhase >= 1) { d.phase = 'hold'; d.P = {...d.C}; }
-    } else if (d.phase === 'hold' || d.phase === 'fly') {
-      const kk = d.w / d.start.w, tx = d.px - d.offX * kk, ty = d.py - d.offY * kk, ocx = d.cx;
-      const k = ease(d.phase === 'fly' ? 9 : 30);
-      d.cx += (tx - d.cx) * k; d.cy += (ty - d.cy) * k;
-      d.vx = d.vx * .8 + ((d.cx - ocx) / dt) * .2;
-      d.w += (d.wT - d.w) * ease(10);
-      if (d.phase === 'fly') d.rot += (d.rotT - d.rot) * ease(9);
-      d.lift += (1 - d.lift) * ease(12);
-      d.sway += (clamp(-d.vx * .008, -9, 9) - d.sway) * ease(7);
-      if (d.phase === 'hold') trayEl.classList.toggle('droptarget', overTray(d.py));
-      if (d.phase === 'fly' && Math.hypot(tx - d.cx, ty - d.cy) < 3 && Math.abs(d.wT - d.w) < 2) startLay(d);
-    } else if (d.phase === 'home') {
-      const e = ease(13);
-      d.cx += (d.start.cx - d.cx) * e; d.cy += (d.start.cy - d.cy) * e; d.w += (d.start.w - d.w) * e; d.rot += (d.start.rot - d.rot) * e;
-      d.sway *= 1 - ease(12);
-      if (Math.hypot(d.start.cx - d.cx, d.start.cy - d.cy) < 2) { d.cx = d.start.cx; d.cy = d.start.cy; d.w = d.start.w; d.rot = d.start.rot; startLay(d); }
-    } else if (d.phase === 'lay') {
-      d.lay += dt / .55;
-      d.lift = Math.max(0, 1 - d.lay * 3.2); d.sway *= 1 - ease(14);
-    } else if (d.phase === 'tray') {
-      d.cy += 600 * dt; d.w *= 1 - dt * 3.5; d.alpha = Math.max(0, d.alpha - dt * 4.5);
+    if (sdrag !== d) return; // a stale animation must never draw a new gesture
+    try {
+      const dt = clamp((now - last) / 1000, .004, .033); last = now;
+      const ease = k => 1 - Math.exp(-dt * k);
+      if (d.phase === 'peel') {
+        const F = toLocal(d, d.px, d.py);
+        d.Pt = {x: d.C.x + (F.x - d.G.x) * 2, y: d.C.y + (F.y - d.G.y) * 2};
+        const k = ease(30); d.P.x += (d.Pt.x - d.P.x) * k; d.P.y += (d.Pt.y - d.P.y) * k;
+        const D = Math.hypot(d.C.x - d.P.x, d.C.y - d.P.y);
+        if (D > d.peeled + 3) { sfx.crackle(Math.min(1, (D - d.peeled) / 25)); d.peeled = D; }
+        else if (D < d.peeled - 20) d.peeled = D;
+      } else if (d.phase === 'restick') {
+        const ax = 170 * (d.C.x - d.P.x) - 24 * d.V.x, ay = 170 * (d.C.y - d.P.y) - 24 * d.V.y;
+        d.P.x += (d.V.x += ax * dt) * dt; d.P.y += (d.V.y += ay * dt) * dt;
+      } else if (d.phase === 'free') {             // just came off: unfold and lift into the hand
+        d.tPhase += dt / .26; const u = easeIO(d.tPhase);
+        d.P.x = d.Pf.x + (d.C.x - d.Pf.x) * u; d.P.y = d.Pf.y + (d.C.y - d.Pf.y) * u;
+        d.lift = u;
+        d.cx = d.start.cx + (d.px - d.offX - d.start.cx) * u; d.cy = d.start.cy + (d.py - d.offY - d.start.cy) * u;
+        if (d.tPhase >= 1) { d.phase = 'hold'; d.P = {...d.C}; }
+      } else if (d.phase === 'hold' || d.phase === 'fly') {
+        const kk = d.w / d.start.w, tx = d.px - d.offX * kk, ty = d.py - d.offY * kk, ocx = d.cx;
+        const k = ease(d.phase === 'fly' ? 9 : 30);
+        d.cx += (tx - d.cx) * k; d.cy += (ty - d.cy) * k;
+        d.vx = d.vx * .8 + ((d.cx - ocx) / dt) * .2;
+        d.w += (d.wT - d.w) * ease(10);
+        if (d.phase === 'fly') d.rot += (d.rotT - d.rot) * ease(9);
+        d.lift += (1 - d.lift) * ease(12);
+        d.sway += (clamp(-d.vx * .008, -9, 9) - d.sway) * ease(7);
+        if (d.phase === 'hold') trayEl.classList.toggle('droptarget', overTray(d.py));
+        if (d.phase === 'fly' && Math.hypot(tx - d.cx, ty - d.cy) < 3 && Math.abs(d.wT - d.w) < 2) startLay(d);
+      } else if (d.phase === 'settle') {
+        const target = layTarget(d);
+        if (!target) return finishStick(d);
+        const u = easeIO(d.tPhase += dt / .15), a = d.settleFrom;
+        for (const key of ['cx', 'cy', 'w', 'rot']) d[key] = a[key] + (target[key] - a[key]) * u;
+        d.sway = a.sway * (1 - u);
+        if (d.tPhase >= 1) startLay(d);
+      } else if (d.phase === 'home') {
+        const e = ease(13);
+        d.cx += (d.start.cx - d.cx) * e; d.cy += (d.start.cy - d.cy) * e; d.w += (d.start.w - d.w) * e; d.rot += (d.start.rot - d.rot) * e;
+        d.sway *= 1 - ease(12);
+        if (Math.hypot(d.start.cx - d.cx, d.start.cy - d.cy) < 2) { d.cx = d.start.cx; d.cy = d.start.cy; d.w = d.start.w; d.rot = d.start.rot; startLay(d); }
+      } else if (d.phase === 'lay') {
+        d.lay = Math.min(1, d.lay + dt / .55);
+        const target = layTarget(d); if (target) Object.assign(d, target);
+        d.lift = d.layLift * Math.max(0, 1 - d.lay * 3.2); d.sway *= 1 - ease(14);
+      } else if (d.phase === 'tray') {
+        d.cy += 600 * dt; d.w *= 1 - dt * 3.5; d.alpha = Math.max(0, d.alpha - dt * 4.5);
+      }
+      const g = renderStick();
+      if (d.phase === 'peel' && fullyPeeled(d, g)) { d.phase = 'free'; d.Pf = {...d.P}; d.tPhase = 0; sfx.pop(); }
+      if (gest === d.g && ['free', 'hold'].includes(d.phase)) showPlacement(d.st, heldPlacement(d));
+      else if (d.placement && ['fly', 'settle', 'lay'].includes(d.phase)) showPlacement(d.st, d.placement);
+      else clearPlacement();
+      if ((d.phase === 'restick' && Math.hypot(d.C.x - d.P.x, d.C.y - d.P.y) < .6 && Math.hypot(d.V.x, d.V.y) < 20) ||
+          (d.phase === 'lay' && d.lay >= 1) || (d.phase === 'tray' && d.alpha <= 0)) return finishStick(d);
+      requestAnimationFrame(step);
+    } catch (e) {
+      console.warn('Sticker animation interrupted', e); StickCurl.ok = false; cancelStickerActivity();
     }
-    const g = renderStick();
-    if (d.phase === 'peel' && fullyPeeled(d, g)) { d.phase = 'free'; d.Pf = {...d.P}; d.tPhase = 0; sfx.pop(); }
-    if ((d.phase === 'restick' && Math.hypot(d.C.x - d.P.x, d.C.y - d.P.y) < .6 && Math.hypot(d.V.x, d.V.y) < 20) ||
-        (d.phase === 'lay' && d.lay >= 1) || (d.phase === 'tray' && d.alpha <= 0)) return finishStick();
-    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }
 function startLay(d) {
-  d.phase = 'lay'; d.lay = 0; d.lift = Math.min(d.lift, 1);
+  d.phase = 'lay'; d.lay = 0; d.layLift = d.lift = Math.min(d.lift, 1);
   d.P = {...d.C}; sfx.stick(.55);
 }
-function finishStick() {
-  const d = sdrag; sdrag = null;
+function finishStick(d = sdrag) {
+  if (!d || sdrag !== d) return;
+  sdrag = null; clearPlacement(); stickCv.style.display = 'none';
+  trayEl.classList.remove('droptarget', 'droptarget-ready');
+  d.g.el.style.visibility = '';
+  try { StickCurl.clear(); } catch (_) {}
+  if (d.st.gl) {
+    try { StickCurl.del(d.st.gl.a); StickCurl.del(d.st.gl.b); } catch (_) {}
+    delete d.st.gl;
+  }
   if (d.page) {
     if (d.oldPage && d.oldPage !== d.page) renderStickers(d.oldPage);
     renderStickers(d.page);
-    if (d.g.from === 'tray') { renderTray(); setTimeout(autoCollapse, 350); }
-  } else if (d.phase !== 'tray') {
-    d.g.el.style.visibility = '';
+    if (d.g.from === 'tray') { renderTray(); setTimeout(() => { if (!gest && !sdrag && !lastDrag) autoCollapse(); }, 350); }
   }
-  StickCurl.clear(); stickCv.style.display = 'none';
-  if(d.st.gl){StickCurl.del(d.st.gl.a);StickCurl.del(d.st.gl.b);delete d.st.gl;}
 }
 function endDrag(x, y, g, cancelled) {
   if (!sdrag) return endDragDOM(x, y, g, cancelled);
-  const d = sdrag; trayEl.classList.remove('droptarget');
-  if (d.phase === 'peel' || d.phase === 'restick') {   // let go before it came off: roll back down
-    d.phase = 'restick'; d.V = {x: 0, y: 0}; if (d.peeled > 8) sfx.stick(.3); return;
+  const d = sdrag; clearPlacement(); trayEl.classList.remove('droptarget', 'droptarget-ready');
+  if (cancelled) { // don't move a sticker when iPadOS interrupts a touch
+    if (d.phase === 'peel') { d.phase = 'restick'; d.V = {x: 0, y: 0}; }
+    else { d.phase = 'home'; }
+    return;
   }
-  if (cancelled) { d.phase = 'home'; return; }
+  d.px = x; d.py = y;
+  if (d.phase === 'peel') {
+    // A quick flick can release between two animation frames. Use the final
+    // pointer position as well as the eased mesh to decide if it peeled free.
+    const F = toLocal(d, x, y), P = {x: d.C.x + (F.x - d.G.x) * 2, y: d.C.y + (F.y - d.G.y) * 2};
+    if (!fullyPeeled(d, stickGeom({...d, P}))) {
+      d.phase = 'restick'; d.V = {x: 0, y: 0}; if (d.peeled > 8) sfx.stick(.3); return;
+    }
+    d.phase = 'free'; sfx.pop();
+  }
   if (overTray(y)) {
     const oldPage = state.place[g.id] && state.place[g.id].page;
     delete state.place[g.id]; d.phase = 'tray';
@@ -1848,22 +1969,18 @@ function endDrag(x, y, g, cancelled) {
     renderTray(); if (!state.trayOpen) setTray(true);
     sfx.whoosh(); save(); return;
   }
-  const page = pageAt(x, y);
-  if (page) {
-    const fr = faceEls[page].getBoundingClientRect();
-    d.oldPage = state.place[g.id] && state.place[g.id].page; d.page = page;
-    const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
-    const fx = clamp((d.cx - fr.left) / fr.width, .03, .97), fy = clamp((d.cy - fr.top) / fr.height, .03, .97);
-    d.cx = fr.left + fx * fr.width; d.cy = fr.top + fy * fr.height;
-    state.place[g.id] = {page, x: fx, y: fy, s: d.w / fr.width, r: d.rot + d.sway, z, label: g.origin ? g.origin.label : true};
-    d.rot += d.sway; d.sway = 0;
-    if (d.phase === 'free') { d.phase = 'hold'; }
-    startLay(d); save(); return;
+  const pl = heldPlacement(d, x, y);
+  if (pl) {
+    d.oldPage = state.place[g.id]?.page; d.page = pl.page; d.placement = pl;
+    savePlacement(g, pl);
+    d.settleFrom = {cx: d.cx, cy: d.cy, w: d.w, rot: d.rot, sway: d.sway};
+    d.phase = 'settle'; d.tPhase = 0;
+    showPlacement(d.st, pl); save(); return;
   }
   d.phase = 'home'; sfx.whoosh();
 }
 function placeFromTray(id) {
-  if (turn || sdrag) return;
+  if (turn || sdrag || lastDrag) return;
   const page = state.p < N() ? state.leaves[state.p].f : state.leaves[state.p - 1].b;
   const st = stickers.get(id), r = Math.random;
   const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
@@ -1871,8 +1988,8 @@ function placeFromTray(id) {
   const card = trayList.querySelector(`[data-sid="${id}"]`);
   if (!card || !canGLStick(st)) { state.place[id] = pl; renderStickers(page); renderTray(); sfx.stick(); save(); return; }
   const ir = card.querySelector('img').getBoundingClientRect(), fr = faceEls[page].getBoundingClientRect();
-  startStick({id, el: card, from: 'tray'}, st, ir.left + ir.width / 2, ir.top + ir.height / 2, ir.width, 0, ir.left + ir.width * .85, ir.top + ir.height * .15, 'fly');
-  Object.assign(sdrag, {offX: 0, offY: 0, px: fr.left + pl.x * fr.width, py: fr.top + pl.y * fr.height, wT: pl.s * fr.width, rotT: pl.r, page});
+  if (!startStick({id, el: card, from: 'tray'}, st, ir.left + ir.width / 2, ir.top + ir.height / 2, ir.width, 0, ir.left + ir.width * .85, ir.top + ir.height * .15, 'fly')) { state.place[id] = pl; renderStickers(page); renderTray(); sfx.stick(); save(); return; }
+  Object.assign(sdrag, {offX: 0, offY: 0, px: fr.left + pl.x * fr.width, py: fr.top + pl.y * fr.height, wT: pl.s * fr.width, rotT: pl.r, page, placement: pl});
   state.place[id] = pl; save();
   sfx.peel(.22);
 }
@@ -1957,9 +2074,9 @@ function renderTray() {
   $('#trayAdd').onclick = openMaker;
   updateCoverCount();
 }
-$('#trayToggle').onclick = () => { setTray(!state.trayOpen); sfx.tap(); };
-$('#trayClose').onclick = () => { setTray(false); sfx.tap(); };
-function autoCollapse() { if (state.trayOpen) setTray(false); }
+$('#trayToggle').onclick = () => { if (gest || sdrag || lastDrag) return; setTray(!state.trayOpen); sfx.tap(); };
+$('#trayClose').onclick = () => { if (gest || sdrag || lastDrag) return; setTray(false); sfx.tap(); };
+function autoCollapse() { if (state.trayOpen && !gest && !sdrag && !lastDrag) setTray(false); }
 let justMade = null;
 
 /* ---------------- modal helpers ---------------- */
@@ -2471,6 +2588,7 @@ function sparkles(el) {
 
 /* ---------------- pages ---------------- */
 function addPages() {
+  if (gest || sdrag || lastDrag || turn) return;
   if (N() >= 60) { toast('The book is full of pages!'); return; }
   const n = state.nextNum; state.nextNum += 2;
   const wasClosedBack = state.p === N();
@@ -2491,10 +2609,10 @@ document.addEventListener('keydown', e => {
   if (modal.classList.contains('on')) { if (e.key === 'Escape' && !makerBusy && !batch) closeModal(); return; }
   if (e.key === 'ArrowRight') autoTurn(1); if (e.key === 'ArrowLeft') autoTurn(-1);
 });
-window.addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(layout, 80); });
+window.addEventListener('resize', () => { cancelStickerActivity(); clearTimeout(layout.t); layout.t = setTimeout(layout, 80); });
 
 /* ---------------- updates ---------------- */
-async function reloadFresh() { if(modal.classList.contains('on')||turn||gest||sdrag){toast('Finish your activity before updating');return;} try{await flushBook();}catch(e){toast('Save your book before updating');return;} location.replace(location.pathname + '?v=' + Date.now()); }
+async function reloadFresh() { if(modal.classList.contains('on')||turn||gest||sdrag||lastDrag){toast('Finish your activity before updating');return;} try{await flushBook();}catch(e){toast('Save your book before updating');return;} location.replace(location.pathname + '?v=' + Date.now()); }
 async function checkUpdate(manual) {
   const b = $('#updBtn');
   if (manual && b.classList.contains('has')) { toast('Updating…'); return setTimeout(reloadFresh, 400); }
