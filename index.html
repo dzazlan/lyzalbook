@@ -313,6 +313,108 @@ body.edittext .edt{outline:2px dashed rgba(255,90,60,.9);outline-offset:2px;bord
 @media (orientation:portrait) and (max-width:1100px){#rotate{display:flex}}
 .sparkle{position:fixed;pointer-events:none;z-index:90;font-size:22px;animation:spark .8s ease-out forwards}
 @keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.3) rotate(160deg);opacity:0}}
+/* ---------- Book design studio: a craft table, not a dashboard ---------- */
+:root {
+  --cover-color:#22426a; --cover-light:#335a86; --cover-dark:#182f4f;
+  --trim-color:#ffd96a; --paper-color:#f8f0de; --desk-top:#5fa8de; --desk-bottom:#cfe7f5;
+  --book-font:'Caveat',cursive; --cover-accent-ink:#22426a;
+}
+body[data-personalized="yes"] .paper.cover, .design-mini .paper.cover {
+  background:radial-gradient(ellipse at 26% 16%,rgba(255,255,255,.20),transparent 58%),
+    radial-gradient(ellipse at 84% 96%,rgba(0,0,0,.24),transparent 55%),
+    var(--noise),linear-gradient(135deg,var(--cover-light),var(--cover-color) 55%,var(--cover-dark));
+}
+body[data-personalized="yes"] .stitch,.design-mini .stitch {border-color:var(--trim-color);opacity:.63}
+body[data-personalized="yes"] .band,.design-mini .band {
+  background:linear-gradient(90deg,var(--cover-dark),var(--trim-color) 50%,var(--cover-dark));opacity:.93
+}
+body[data-personalized="yes"] .coverlabel h1,.design-mini .coverlabel h1,
+body[data-personalized="yes"] .bpfoot b,.design-mini .bpfoot b,
+body[data-personalized="yes"] .nprow b,.design-mini .nprow b {color:var(--cover-accent-ink)}
+body[data-personalized="yes"] .bphead,.design-mini .bphead,
+body[data-personalized="yes"] .nameplate .bphead,.design-mini .nameplate .bphead {background:var(--cover-color);color:var(--cover-header-ink,#fff)}
+body[data-personalized="yes"] .covercount,.design-mini .covercount,
+body[data-personalized="yes"] .backmark,.design-mini .backmark {color:var(--cover-header-ink,#fff)}
+body[data-personalized="yes"] .paper.cover .coverhint,.design-mini .coverhint {color:var(--cover-header-ink,#fff);opacity:.8}
+body[data-personalized="yes"] .nameplate .npbody b,.design-mini .npbody b {color:var(--cover-accent-ink)}
+body[data-personalized="yes"] .coverlabel h1,.design-mini .coverlabel h1,
+body[data-personalized="yes"] .nameplate b,.design-mini .nameplate b,
+body[data-personalized="yes"] .backmark,.design-mini .backmark,
+body[data-personalized="yes"] .endnote p,.design-mini .endnote p,
+body[data-personalized="yes"] .sticker .label {font-family:var(--book-font)}
+body[data-personalized="yes"] .coverlabel h1,.design-mini .coverlabel h1{overflow-wrap:anywhere;font-size:calc(var(--pw)*var(--name-scale,.135));line-height:1.03}
+body[data-personalized="yes"] .coverlabel h2,.design-mini .coverlabel h2{overflow-wrap:anywhere;letter-spacing:.035em;line-height:1.15}
+.cover-pattern{position:absolute;inset:0;pointer-events:none;opacity:.22}
+.cover-pattern.dots{background:radial-gradient(var(--trim-color) 1.5px, transparent 2px) 0 0/calc(var(--pw)*.055) calc(var(--pw)*.055)}
+.cover-pattern.stripes{background:repeating-linear-gradient(125deg,transparent 0 18px,var(--trim-color) 18px 19px,transparent 19px 35px)}
+.cover-pattern.stars{background:radial-gradient(circle at 16% 16%,var(--trim-color) 1px,transparent 2px) 0 0/29px 31px,radial-gradient(circle at 54% 68%,var(--trim-color) 2px,transparent 3px) 0 0/59px 57px}
+.cover-pattern.checks{background:repeating-linear-gradient(0deg,var(--trim-color) 0 15px,transparent 15px 30px),repeating-linear-gradient(90deg,var(--trim-color) 0 15px,transparent 15px 30px);opacity:.08}
+.paper.cover[data-material="linen"]{background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.065) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 1px,transparent 1px 3px),linear-gradient(140deg,var(--cover-light),var(--cover-color),var(--cover-dark))!important}
+.paper.cover[data-material="satin"]{background-image:linear-gradient(125deg,rgba(255,255,255,.12),transparent 32%,rgba(255,255,255,.25) 47%,transparent 61%),linear-gradient(135deg,var(--cover-light),var(--cover-color),var(--cover-dark))!important}
+.paper.cover[data-material="satin"] .stitch{border-style:solid;opacity:.5}
+.paper.cover[data-material="smooth"]{background-image:linear-gradient(140deg,var(--cover-light),var(--cover-color),var(--cover-dark))!important}
+.cover-emblem{position:absolute;left:30%;top:7%;width:40%;height:16%;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+.cover-emblem img{width:100%;height:100%;object-fit:contain}
+.cover-emblem.photo{left:31%;width:38%;height:18%;top:5%;padding:3px;background:#fff9e9;border:2px solid var(--trim-color);border-radius:12px;transform:rotate(-5deg)}
+.cover-emblem.photo img{object-fit:cover;border-radius:7px}
+.paper.cover[data-cover-layout="label"] .coverlabel{top:29%;left:10%;right:17%;padding:9% 4% 10%;transform:rotate(-1.5deg);border:2px solid var(--trim-color)}
+.paper.cover[data-cover-layout="label"] .coverlabel .bphead,.paper.cover[data-cover-layout="label"] .bpfoot,
+.paper.cover[data-cover-layout="minimal"] .coverlabel .bphead,.paper.cover[data-cover-layout="minimal"] .bpfoot {display:none}
+.paper.cover[data-cover-layout="label"] .coverlabel h1,.paper.cover[data-cover-layout="minimal"] .coverlabel h1{margin:0 0 5%}
+.paper.cover[data-cover-layout="minimal"] .coverlabel{top:34%;left:9%;right:15%;padding:6% 3%;background:transparent;box-shadow:none;transform:none;border-radius:0;border-top:1px solid var(--trim-color);border-bottom:1px solid var(--trim-color)}
+.paper.cover[data-cover-layout="minimal"] .coverlabel h1,.paper.cover[data-cover-layout="minimal"] .coverlabel h2{color:var(--cover-header-ink,#fff);text-shadow:0 2px 3px rgba(0,0,0,.22)}
+.paper.cover[data-cover-layout="minimal"] .band{opacity:.55}
+.paper.cover[data-cover-layout="label"] .coverlabel h1{font-size:calc(var(--pw)*var(--name-scale,.14))}
+.paper.cover[data-cover-layout="minimal"] .coverlabel h1{font-size:calc(var(--pw)*var(--name-scale,.15))}
+.cover-themed-stamp{position:absolute;width:12%;height:10%;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.2));left:66%;top:65%;transform:rotate(13deg)}
+.back-emblem{position:absolute;top:30%;left:33%;width:34%;height:30%;object-fit:contain;opacity:.55}
+body[data-desk="sky"] {background:radial-gradient(ellipse 260px 70px at 12% 22%,rgba(255,255,255,.55),transparent 70%),radial-gradient(ellipse 300px 80px at 86% 70%,rgba(255,255,255,.45),transparent 70%),linear-gradient(180deg,var(--desk-top),var(--desk-bottom))}
+body[data-desk="desk"] {background:radial-gradient(ellipse at 16% 9%,rgba(255,255,255,.30),transparent 65%),repeating-linear-gradient(4deg,rgba(65,36,15,.04) 0 2px,transparent 2px 7px),linear-gradient(145deg,var(--desk-bottom),var(--desk-top))}
+body[data-desk="soft"] {background:radial-gradient(ellipse at 20% 10%,rgba(255,255,255,.7),transparent 65%),radial-gradient(ellipse at 85% 90%,rgba(255,255,255,.25),transparent 50%),linear-gradient(145deg,var(--desk-top),var(--desk-bottom))}
+body[data-desk="night"] {background:radial-gradient(circle at 15% 30%,rgba(255,255,255,.7) 1px,transparent 2px) 0 0/95px 81px,radial-gradient(ellipse at 50% 70%,var(--desk-bottom),var(--desk-top))}
+body[data-desk]:not([data-desk="sky"]) #sky{display:none}
+body[data-personalized="yes"] .glass{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.06)),rgba(30,35,48,.48)}
+.sticker .art{isolation:isolate}.sticker .sheen{opacity:.68}
+.tcard{background:linear-gradient(145deg,rgba(255,250,228,.95),rgba(245,238,218,.80));border-color:rgba(255,255,255,.80);box-shadow:inset 0 1px 0 #fff,0 3px 8px rgba(20,40,70,.15)}
+.tcard::before{content:"";position:absolute;inset:5px;border:1px dashed rgba(113,88,57,.16);border-radius:15px;pointer-events:none}
+.tcard img{position:relative}
+.brand{max-width:42vw;min-width:0;overflow:hidden;text-overflow:ellipsis}.tb{flex:none}
+#designBtn{background:rgba(255,255,255,.15);padding:0 13px}
+.design-sheet{width:min(1000px,95vw);max-width:95vw;max-height:92vh;display:flex;flex-direction:column;padding:18px 22px 16px;overflow:hidden}
+.design-sheet .design-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}
+.design-sheet h2{margin:0;line-height:1.03}
+.design-sheet .close-design{height:44px;width:44px;border-radius:50%;border:0;background:#eee3d0;color:var(--ink);font-size:24px;flex:none}
+.design-body{display:grid;grid-template-columns:minmax(210px,.8fr) minmax(320px,1.2fr);gap:20px;min-height:0;overflow:hidden}
+.design-preview{min-height:0;background:radial-gradient(ellipse at 10% 0%,rgba(255,255,255,.65),transparent 75%),linear-gradient(135deg,var(--desk-top),var(--desk-bottom));border-radius:18px;padding:14px 12px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;overflow:hidden}
+.design-mini{--pw:clamp(145px,22vw,210px);--ph:calc(var(--pw)*1.3333);position:relative;width:var(--pw);height:var(--ph);border-radius:4px 10px 10px 4px;box-shadow:3px 4px 0 #eadcc3,6px 7px 0 #bfab8d,9px 13px 20px #2113074a;overflow:hidden;flex:none}
+.design-mini .paper{position:absolute;inset:0}.design-mini .coverhint{animation:none}.design-mini .covercount{font-size:calc(var(--pw)*.058)}.design-mini .edt{outline:none!important;background:transparent!important}
+.preview-paper{height:34px;width:90%;border-radius:7px;box-shadow:0 3px 5px #432b1f3a;position:relative;overflow:hidden;flex:none}
+.preview-paper .paper::before{inset:0}
+.design-controls{overflow:auto;min-height:0;padding:0 6px 8px 2px;touch-action:pan-y;scrollbar-width:thin}
+.design-tabs{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:0;z-index:2;background:#fbf4e6;padding:0 0 5px}
+.design-tabs button{flex:1;border:0;border-radius:13px;padding:10px 6px;min-height:44px;background:#eaddc7;color:#594536;font-weight:600;font-size:15px}
+.design-tabs button.on{background:#5f4833;color:#fff}
+.design-section{display:none}.design-section.on{display:block}
+.design-group{margin:0 0 13px}.design-group>label,.design-group>legend{font-size:14px;color:#725a42;font-weight:600;margin-bottom:6px;display:block}
+.design-group input[type=text]{width:100%;height:43px;border:1.5px solid #d8c6a7;border-radius:10px;background:#fffcf5;font:inherit;color:var(--ink);padding:0 10px}
+.design-preset-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.design-preset{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;padding:6px 4px;background:#fffaf0;border:2px solid transparent;border-radius:12px;color:#533d2e;font-size:13px;font-weight:500}
+.design-preset span{font-size:20px;display:flex;width:35px;height:27px;align-items:center;justify-content:center;background:var(--sw);border-radius:5px 8px 8px 5px;box-shadow:2px 2px 0 #e2d4b9}
+.design-preset.on,.design-choice.on{border-color:#a56839;background:#fff0d0;box-shadow:inset 0 0 0 1px #fff7e6}
+.design-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.design-color{display:flex;align-items:center;gap:8px;min-height:42px;background:#fffaf0;border:1px solid #eadcc3;border-radius:10px;padding:4px 8px;color:#624a38;font-size:14px}
+.design-color input{width:40px;height:34px;padding:0;border:0;background:none;flex:none;cursor:pointer;touch-action:manipulation}
+.design-options{display:flex;gap:6px;flex-wrap:wrap}
+.design-choice{border:1.5px solid #e5d4b5;background:#fffaf0;min-height:42px;padding:6px 11px;font-size:14px;font-weight:500;color:#5d4735;border-radius:10px}
+.design-photo-row{display:flex;flex-wrap:wrap;gap:6px}.design-photo-row button{min-height:44px}
+.design-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:13px;border-top:1px solid #e9d9bc;margin-top:10px;flex:none}
+.design-footer .btn{height:46px;padding:0 17px}.design-footer .btn.ghost{font-size:14px}
+.design-status{font-size:13px;color:#7b4e30;min-height:15px;overflow-wrap:anywhere}
+.live-preview-tag{font-size:12px;font-weight:500;color:#38291c;background:#fff9eac7;padding:4px 10px;border-radius:20px}
+@media(max-height:600px){.design-sheet{padding:12px 15px 10px;max-height:95vh}.design-mini{--pw:clamp(125px,21vw,174px)}.design-preview{gap:6px;padding:8px}.design-sheet h2{font-size:30px}.design-body{gap:12px}.design-header{margin-bottom:8px!important}}
+@media(max-width:720px){#designBtn{padding:0 10px}#designBtn .design-label{display:none}.design-body{grid-template-columns:minmax(140px,.7fr) minmax(225px,1.3fr)}.design-preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.design-colors{grid-template-columns:1fr}.design-mini{--pw:clamp(112px,20vw,170px)}.design-sheet{padding:12px}.brand{font-size:20px;padding:3px 10px}.tbtn.primary{padding:0 10px}}
+@media(prefers-reduced-motion:reduce){.skyplane,.coverhint,.sparkle,.sheet,.tcard.new{animation:none!important}.glass,.tbtn,#tray,#bookWrap{transition-duration:.1s!important}}
+
 </style>
 </head>
 <body>
@@ -320,10 +422,11 @@ body.edittext .edt{outline:2px dashed rgba(255,90,60,.9);outline-offset:2px;bord
 <div id="topbar">
   <div class="brand glass">Lyzal's <span>Sticker Book</span><small id="ver"></small></div>
   <div class="tb glass">
-    <button class="tbtn round" id="updBtn" title="Check for updates"><span>⟳</span></button>
-    <button class="tbtn round" id="editBtn" title="Edit book text">✏️</button>
-    <button class="tbtn round" id="addPagesBtn" title="Add 2 pages">📄</button>
-    <button class="tbtn round" id="soundBtn" title="Sound">🔊</button>
+    <button class="tbtn round" id="updBtn" aria-label="Check for updates" title="Check for updates"><span>⟳</span></button>
+    <button class="tbtn" id="designBtn" aria-label="Design my book" title="Design my book">🎨 <span class="design-label">Design</span></button>
+    <button class="tbtn round" id="editBtn" aria-label="Edit book text" title="Edit book text">✏️</button>
+    <button class="tbtn round" id="addPagesBtn" aria-label="Add 2 pages" title="Add 2 pages">📄</button>
+    <button class="tbtn round" id="soundBtn" aria-label="Toggle sound" title="Sound">🔊</button>
     <button class="tbtn primary" id="newBtn">✂️ New sticker</button>
   </div>
 </div>
@@ -372,7 +475,7 @@ body.edittext .edt{outline:2px dashed rgba(255,90,60,.9);outline-offset:2px;bord
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '11';
+const APP_VERSION = '12';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -396,9 +499,9 @@ const DB = {
   },
   req(store, mode, fn) {
     return new Promise((res, rej) => {
-      if (!this.db) return res(null);
+      if (!this.db) return rej(new Error('Book storage is unavailable'));
       const t = this.db.transaction(store, mode); const q = fn(t.objectStore(store));
-      t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error);
+      t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Save cancelled'));
     });
   },
   all() { return this.req('stickers', 'readonly', s => s.getAll()); },
@@ -418,7 +521,9 @@ function defaultLeaves() {
 let state = {leaves: defaultLeaves(), place: {}, p: 0, muted: false, nextNum: 15, trayOpen: false};
 const stickers = new Map();   // id -> {id,name,created,w,h,stickerBlob,cutBlob,url}
 let saveTimer = null;
-function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => DB.set('book', state).catch(() => {}), 250); }
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => DB.set('book', state).catch(() => toast('Book changes could not be saved. Check device storage.')), 250); }
+function flushBook() {clearTimeout(saveTimer);return DB.set('book',state);}
+window.addEventListener('pagehide',()=>{if(DB.db)flushBook().catch(()=>{});});
 const N = () => state.leaves.length;
 
 /* ---------------- sounds (Web Audio, no files) ---------------- */
@@ -545,6 +650,213 @@ const DOODLES = {
 const WINGS_SVG = `<svg viewBox="0 0 200 50"><g fill="#ffd96a" stroke="#b8862b" stroke-width="1.5"><path d="M100 14c-8 0-12 6-12 11s4 11 12 11 12-6 12-11-4-11-12-11z"/><path d="M88 22C70 14 40 10 6 12c10 4 22 7 34 9-10 1-20 1-28 0 12 5 26 8 40 9-8 1-15 1-22 0 14 6 34 8 58 3z"/><path d="M112 22c18-8 48-12 82-10-10 4-22 7-34 9 10 1 20 1 28 0-12 5-26 8-40 9 8 1 15 1 22 0-14 6-34 8-58 3z"/></g><path d="M95 20l5-4 5 4-5 10z" fill="#e0533d"/></svg>`;
 const STAR_SVG = c => `<svg viewBox="0 0 40 40"><path d="M20 3l5 10.6 11.6 1.3-8.7 7.8 2.5 11.4L20 28.2 9.6 34.1l2.5-11.4L3.4 14.9 15 13.6z" fill="${c}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>`;
 
+/* ---------------- personalized book design ----------------
+   One design per local book. The defaults leave v11's aviation look intact.
+   The same normalized model drives DOM pages, curl textures and the preview. */
+const BASE_DESIGN = Object.freeze({
+  preset: 'aviation', cover: '#22426a', trim: '#ffd96a', paper: '#f8f0de', desk: '#5fa8de',
+  layout: 'ticket', material: 'leather', coverPattern: 'plain', paperPattern: 'varied',
+  paperTone: 'mixed', grain: 'textured', motif: 'plane', decorations: 'both', font: 'hand',
+  environment: 'sky', photo: ''
+});
+const DESIGN_PRESETS = {
+  aviation: {name:'Little Pilot', icon:'✈️', cover:'#22426a', trim:'#ffd96a', paper:'#f8f0de', desk:'#5fa8de', motif:'plane', layout:'ticket', material:'leather', coverPattern:'plain', paperPattern:'varied', paperTone:'mixed', environment:'sky'},
+  ocean: {name:'Ocean Explorer', icon:'🐚', cover:'#167a91', trim:'#f8d29a', paper:'#e8f5f3', desk:'#67b7bc', motif:'ocean', layout:'label', material:'linen', coverPattern:'stripes', paperPattern:'dots', paperTone:'uniform', environment:'soft'},
+  space: {name:'Space Explorer', icon:'🚀', cover:'#38316c', trim:'#f6cc72', paper:'#f4f0ff', desk:'#24264c', motif:'space', layout:'minimal', material:'satin', coverPattern:'stars', paperPattern:'grid', paperTone:'uniform', environment:'night'},
+  dinosaur: {name:'Dino Discovery', icon:'🦕', cover:'#426b41', trim:'#eacb7a', paper:'#f1efdc', desk:'#94ad7b', motif:'dino', layout:'label', material:'leather', coverPattern:'dots', paperPattern:'varied', paperTone:'mixed', environment:'desk'},
+  garden: {name:'Flower Garden', icon:'🌸', cover:'#b95e7d', trim:'#ffe2aa', paper:'#fff1f1', desk:'#e3a9b4', motif:'flower', layout:'label', material:'linen', coverPattern:'checks', paperPattern:'dots', paperTone:'uniform', environment:'soft'},
+  rainbow: {name:'Rainbow Dreams', icon:'🌈', cover:'#8973b6', trim:'#ffe28a', paper:'#fff7e8', desk:'#b4a5d9', motif:'rainbow', layout:'minimal', material:'satin', coverPattern:'dots', paperPattern:'lines', paperTone:'uniform', environment:'soft'},
+  sports: {name:'Match Day', icon:'⚽', cover:'#b33342', trim:'#f5dd9a', paper:'#faf5e9', desk:'#9cae96', motif:'ball', layout:'label', material:'leather', coverPattern:'stripes', paperPattern:'grid', paperTone:'uniform', environment:'desk'},
+  classic: {name:'Classic Journal', icon:'⭐', cover:'#704b37', trim:'#dbb77c', paper:'#f8e9cf', desk:'#b79673', motif:'star', layout:'minimal', material:'linen', coverPattern:'plain', paperPattern:'lines', paperTone:'mixed', environment:'desk'},
+  blank: {name:'Blank Canvas', icon:'✨', cover:'#52a4c2', trim:'#e7d79e', paper:'#fffdf6', desk:'#b1cbda', motif:'none', layout:'minimal', material:'smooth', coverPattern:'plain', paperPattern:'blank', paperTone:'uniform', environment:'soft', decorations:'none'}
+};
+const DESIGN_OPTIONS = {
+  layout:[['ticket','Ticket'],['label','Nameplate'],['minimal','Minimal']],
+  material:[['leather','Leather'],['linen','Linen'],['satin','Glossy'],['smooth','Smooth']],
+  coverPattern:[['plain','Plain'],['dots','Dots'],['stripes','Stripes'],['stars','Stars'],['checks','Checks']],
+  paperPattern:[['varied','Varied'],['blank','Plain'],['dots','Dots'],['lines','Lined'],['grid','Grid'],['map','Map']],
+  paperTone:[['mixed','Mixed paper'],['uniform','One color']],
+  grain:[['textured','Paper grain'],['smooth','Smooth']],
+  motif:[['plane','✈️ Planes'],['ocean','🐚 Ocean'],['space','🚀 Space'],['dino','🦕 Dinosaurs'],['flower','🌸 Flowers'],['rainbow','🌈 Rainbows'],['ball','⚽ Football'],['star','⭐ Stars'],['none','None']],
+  decorations:[['both','Tape & doodles'],['tape','Tape only'],['doodles','Doodles only'],['none','Clean pages']],
+  font:[['hand','Handwritten'],['round','Rounded'],['classic','Classic']],
+  environment:[['sky','Sky'],['desk','Craft desk'],['soft','Soft colors'],['night','Night sky']]
+};
+const MOTIF_EMOJI = {plane:'✈️',ocean:'🐚',space:'🚀',dino:'🦕',flower:'🌸',rainbow:'🌈',ball:'⚽',star:'⭐'};
+const BOOK_FONTS = {hand:"'Caveat',cursive",round:"'Fredoka',system-ui,sans-serif",classic:"Georgia,serif"};
+function normalizeDesign(raw) {
+  const d = {...BASE_DESIGN};
+  if (!raw || typeof raw !== 'object') return d;
+  if (Object.prototype.hasOwnProperty.call(DESIGN_PRESETS,raw.preset)) d.preset = raw.preset; else d.preset = 'custom';
+  for (const k of ['cover','trim','paper','desk']) if (typeof raw[k] === 'string' && /^#[\da-f]{6}$/i.test(raw[k])) d[k] = raw[k].toLowerCase();
+  for (const k in DESIGN_OPTIONS) if (DESIGN_OPTIONS[k].some(([key])=>key===raw[k])) d[k]=raw[k];
+  // Only images made by the local photo picker may be used in the cover markup.
+  if (typeof raw.photo==='string' && raw.photo.length<350000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(raw.photo)) d.photo=raw.photo;
+  return d;
+}
+function bookDesign() { return state.design || BASE_DESIGN; }
+function defaultBookText(k,d=bookDesign()) {
+  if(d.motif!=='plane' && d.layout!=='ticket'){
+    const neutral={bp2:'THIS BOOK BELONGS TO',passengerL:'NAME',backNote:'Made with love',endNote:'Ready for more stickers?'};
+    if(neutral[k])return neutral[k];
+  }
+  return TEXT_DEFAULTS[k];
+}
+function blendColor(a,b,t) {
+  const val=(s,i)=>parseInt(s.slice(i,i+2),16);
+  return '#'+[1,3,5].map(i=>Math.round(val(a,i)*(1-t)+val(b,i)*t).toString(16).padStart(2,'0')).join('');
+}
+function colorInk(hex) {
+  const v=[1,3,5].map(i=>{const n=parseInt(hex.slice(i,i+2),16)/255;return n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4);});
+  return .2126*v[0]+.7152*v[1]+.0722*v[2]>.35 ? '#2f2630' : '#fffdf4';
+}
+function designVariables(d) {
+  return {
+    '--cover-color':d.cover, '--cover-light':blendColor(d.cover,'#ffffff',.20), '--cover-dark':blendColor(d.cover,'#000000',.33),
+    '--trim-color':d.trim, '--paper-color':d.paper, '--desk-top':d.environment==='night'?blendColor(d.desk,'#000000',.23):d.desk,
+    '--desk-bottom':d.environment==='night'?blendColor(d.desk,'#ffffff',.22):blendColor(d.desk,'#ffffff',.68),
+    '--book-font':BOOK_FONTS[d.font], '--cover-header-ink':colorInk(d.cover),
+    '--cover-accent-ink':blendColor(d.cover,'#000000',.26)
+  };
+}
+function applyVariables(el,d) { for (const [k,v] of Object.entries(designVariables(d))) el.style.setProperty(k,v); }
+function applyBookDesign() {
+  if (!state.design) { delete document.body.dataset.personalized; delete document.body.dataset.desk; return; }
+  const d=bookDesign();
+  document.body.dataset.personalized='yes';
+  document.body.dataset.desk=d.environment;
+  applyVariables(document.body,d);
+}
+// Canvas assets are also used by the WebGL texture baker; no network or icon downloads.
+const DESIGN_ART = new Map();
+function motifArt(motif) {
+  if (!MOTIF_EMOJI[motif]) return null;
+  if (!DESIGN_ART.has(motif)) {
+    const c=tileCanvas(144,144,x=>{
+      x.font='106px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      x.textAlign='center'; x.textBaseline='middle'; x.fillText(MOTIF_EMOJI[motif],72,76);
+    });
+    DESIGN_ART.set(motif,{canvas:c,url:c.toDataURL('image/png')});
+  }
+  return DESIGN_ART.get(motif);
+}
+const TAPE_CACHE=new Map();
+function designTape(d,i) {
+  if (d===BASE_DESIGN || (d.preset==='aviation' && d.cover===BASE_DESIGN.cover && d.trim===BASE_DESIGN.trim)) return {canvas:WASHI_TILES[i],url:WASHI_URL[i]};
+  const k=d.cover+d.trim+i;
+  if (!TAPE_CACHE.has(k)) {
+    if (TAPE_CACHE.size>48) TAPE_CACHE.clear();
+    const light=blendColor(i%2?d.trim:d.cover,'#ffffff',.55), dark=blendColor(i%2?d.cover:d.trim,'#ffffff',.17);
+    const c=i%3===0?diagTile(dark,light,6,i%2===0):i%3===1?dotTile(light,dark,12,2.3):diagTile(light,dark,4,false);
+    TAPE_CACHE.set(k,{canvas:c,url:c.toDataURL('image/png')});
+  }
+  return TAPE_CACHE.get(k);
+}
+function designPaperColor(d,kind) {
+  if (d===BASE_DESIGN) return kind==='kraft'?'#e8d3ae':'#f8f0de';
+  return kind==='kraft'&&d.paperTone==='mixed'?blendColor(d.paper,'#bd9260',.30):d.paper;
+}
+function paperHTML(sp,d) {
+  return '<div class="paper '+sp.paper+' '+sp.pat+'" style="background:'+(d.grain==='textured'?'var(--noise),':'')+sp.color+'"></div>';
+}
+function coverAttributes(d) {
+  return 'data-cover-layout="'+d.layout+'" data-material="'+d.material+'"';
+}
+function coverEmblem(d) {
+  if (d.photo) return '<div class="cover-emblem photo"><img src="'+d.photo+'" alt=""></div>';
+  if (d.motif==='plane') return '<div class="wings">'+WINGS_SVG+'</div>';
+  const a=motifArt(d.motif);return a?'<div class="cover-emblem"><img src="'+a.url+'" alt=""></div>':'';
+}
+function coverStamps(d) {
+  if (d.motif==='plane') return '<div class="cstar" style="left:62%;top:63%;width:9%;transform:rotate(12deg)">'+STAR_SVG(d.trim)+'</div><div class="cstar" style="left:14%;top:65%;width:7%;transform:rotate(-20deg)">'+STAR_SVG('#7fb3d9')+'</div>';
+  const a=motifArt(d.motif);return a?'<img class="cover-themed-stamp" src="'+a.url+'" alt="">':'';
+}
+function coverBackEmblem(d) {
+  if (d.motif==='plane') return '<div class="backplane">'+PLANE(d.trim)+'</div>';
+  const a=motifArt(d.motif);return a?'<img class="back-emblem" src="'+a.url+'" alt="">':'';
+}
+function openDesignStudio() {
+  if (turn || gest || sdrag || makerBusy || batch) { toast('Finish your current action first'); return; }
+  setEditText(false); sfx.init(); sfx.tap();
+  let draft={...bookDesign()}, texts={...(state.texts||{})}, photoJob=0, applying=false;
+  const option=(k)=>'<div class="design-options">'+DESIGN_OPTIONS[k].map(([v,label])=>'<button class="design-choice" data-key="'+k+'" data-choice="'+v+'" type="button">'+label+'</button>').join('')+'</div>';
+  const group=(label,html)=>'<div class="design-group"><label>'+label+'</label>'+html+'</div>';
+  const textInput=(key,label,max=40)=>group(label,'<input type="text" autocomplete="off" maxlength="'+max+'" data-book-text="'+key+'" value="'+esc(texts[key]??defaultBookText(key,draft))+'">');
+  const color=(k,label)=>'<label class="design-color"><input type="color" data-color="'+k+'" value="'+draft[k]+'"><span>'+label+'</span></label>';
+  const presets=Object.entries(DESIGN_PRESETS).map(([key,p])=>'<button type="button" class="design-preset" data-preset="'+key+'"><span style="--sw:'+p.cover+'">'+p.icon+'</span>'+p.name+'</button>').join('');
+  const sh=openModal('<div class="sheet design-sheet" role="dialog" aria-modal="true" aria-label="Design my book">'+
+    '<div class="design-header"><h2>Design my book</h2><button type="button" class="close-design" aria-label="Cancel changes">×</button></div>'+
+    '<div class="design-body"><div class="design-preview"><span class="live-preview-tag">Live preview</span><div class="design-mini" aria-label="Front cover preview"></div><div class="preview-paper" aria-label="Paper preview"></div></div>'+
+    '<div class="design-controls"><div class="design-tabs" role="tablist"><button role="tab" data-tab="cover" class="on" aria-selected="true">Cover</button><button role="tab" data-tab="paper" aria-selected="false">Pages</button><button role="tab" data-tab="desk" aria-selected="false">Desk</button></div>'+
+    '<section class="design-section on" data-section="cover">'+group('Choose a style','<div class="design-preset-grid">'+presets+'</div>')+
+    textInput('coverName','Name on the cover',32)+textInput('coverTitle','Book title',32)+
+    group('Colors','<div class="design-colors">'+color('cover','Cover')+color('trim','Trim & binding')+'</div>')+
+    group('Cover design',option('layout'))+group('Cover material',option('material'))+group('Cover pattern',option('coverPattern'))+group('Emblem',option('motif'))+group('Lettering',option('font'))+
+    group('Cover picture','<div class="design-photo-row"><button type="button" class="design-choice" data-photo>Choose a photo</button><button type="button" class="design-choice" data-remove-photo>Remove photo</button><input type="file" accept="image/*" id="designPhoto" hidden></div>')+
+    textInput('passenger','Inside cover name',32)+textInput('backNote','Message on the back',40)+'</section>'+
+    '<section class="design-section" data-section="paper">'+group('Paper color','<div class="design-colors">'+color('paper','Paper')+'</div>')+group('Paper colors',option('paperTone'))+group('Page pattern',option('paperPattern'))+group('Paper finish',option('grain'))+group('Page decorations',option('decorations'))+group('Doodle style',option('motif'))+'</section>'+
+    '<section class="design-section" data-section="desk">'+group('Book surroundings',option('environment'))+group('Favorite background color','<div class="design-colors">'+color('desk','Background')+'</div>')+'</section>'+
+    '</div></div><div class="design-status" role="status" aria-live="polite"></div><div class="design-footer"><button class="btn ghost" type="button" data-reset-design>Reset look</button><button class="btn primary" type="button" data-apply-design>Save my book ✓</button></div></div>');
+  const preview=$('.design-preview',sh), mini=$('.design-mini',sh), paper=$('.preview-paper',sh), status=$('.design-status',sh);
+  function refresh() {
+    applyVariables(preview,draft);applyVariables(mini,draft);
+    mini.innerHTML=decorHTML('cover','front',draft,texts);
+    const count=$('.covercount',mini); if(count) count.textContent=stickers.size?stickers.size+' sticker'+(stickers.size===1?'':'s')+' collected':'ready for stickers!';
+    paper.innerHTML=paperHTML(pageSpec('p1','front',draft),draft);
+    sh.querySelectorAll('[data-preset]').forEach(b=>{const on=b.dataset.preset===draft.preset;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+    sh.querySelectorAll('[data-choice]').forEach(b=>{const on=draft[b.dataset.key]===b.dataset.choice;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+    sh.querySelectorAll('[data-color]').forEach(i=>i.value=draft[i.dataset.color]);
+    sh.querySelectorAll('[data-book-text]').forEach(i=>{if(!Object.prototype.hasOwnProperty.call(texts,i.dataset.bookText))i.value=defaultBookText(i.dataset.bookText,draft);});
+    $('[data-remove-photo]',sh).hidden=!draft.photo;
+  }
+  const cancel=()=>{if(!applying){photoJob++;closeModal();}};
+  $('.close-design',sh).onclick=cancel;
+  sh.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+    sh.querySelectorAll('[data-tab]').forEach(t=>{t.classList.toggle('on',t===b);t.setAttribute('aria-selected',String(t===b));});
+    sh.querySelectorAll('[data-section]').forEach(s=>s.classList.toggle('on',s.dataset.section===b.dataset.tab));
+    $('.design-controls',sh).scrollTop=0;
+  });
+  sh.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+    if(applying)return;const key=b.dataset.preset, p=DESIGN_PRESETS[key];draft=normalizeDesign({...BASE_DESIGN,...p,preset:key,photo:draft.photo});
+    // Keep names and messages unchanged, unless explicitly edited in this studio.
+    refresh();sfx.tap();
+  });
+  sh.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{if(applying)return;draft[b.dataset.key]=b.dataset.choice;draft.preset='custom';refresh();sfx.tap();});
+  sh.querySelectorAll('[data-color]').forEach(i=>i.oninput=()=>{if(applying)return;draft[i.dataset.color]=i.value;draft.preset='custom';refresh();});
+  sh.querySelectorAll('[data-book-text]').forEach(i=>i.oninput=()=>{if(applying)return;texts[i.dataset.bookText]=i.value;refresh();});
+  $('[data-reset-design]',sh).onclick=()=>{if(applying)return;photoJob++;draft={...BASE_DESIGN};status.textContent='Default look restored in preview. Your stickers and text are unchanged.';refresh();};
+  $('[data-photo]',sh).onclick=()=>{if(!applying){const f=$('#designPhoto',sh);f.value='';f.click();}};
+  $('[data-remove-photo]',sh).onclick=()=>{if(applying)return;photoJob++;draft.photo='';refresh();};
+  $('#designPhoto',sh).onchange=async e=>{
+    const file=e.target.files[0];if(!file||applying)return;const job=++photoJob;
+    const url=URL.createObjectURL(file);status.textContent='Preparing picture…';
+    try{
+      const im=await loadImage(url);if(!sh.isConnected||job!==photoJob||applying)return;
+      const w=im.naturalWidth,h=im.naturalHeight,dim=360,c=newCanvas(dim,dim),x=c.getContext('2d');
+      const scale=Math.max(dim/w,dim/h);x.fillStyle='#fff8e8';x.fillRect(0,0,dim,dim);x.drawImage(im,(dim-w*scale)/2,(dim-h*scale)/2,w*scale,h*scale);
+      draft.photo=c.toDataURL('image/jpeg',.82);status.textContent='Picture added to your preview.';refresh();
+    }catch(e){if(sh.isConnected&&job===photoJob)status.textContent='Could not open that picture. Try a different one.';}
+    finally{URL.revokeObjectURL(url);}
+  };
+  $('[data-apply-design]',sh).onclick=async()=>{
+    if(applying)return;applying=true;makerBusy=true;photoJob++;
+    const btn=$('[data-apply-design]',sh);btn.disabled=true;btn.textContent='Saving…';status.textContent='';
+    const next={...state,design:normalizeDesign(draft),texts:{...texts}};
+    // Explicit transaction before applying any changes; do not overwrite older data if it fails.
+    clearTimeout(saveTimer);
+    try {
+      if(!DB.db)throw new Error('storage unavailable');
+      await DB.set('book',next);
+      state=next;applyBookDesign();closeModal();buildBook();layout();updateBrand();sfx.sparkle();toast('Your book, your style! ✓');
+    } catch(e) {
+      status.textContent='Could not save your design. Your previous book is safe. Try again.';
+      btn.disabled=false;btn.textContent='Save my book ✓';applying=false;
+    } finally {makerBusy=false;}
+  };
+  refresh();
+}
+
+
 function pageNumber(id) { return id.startsWith('p') ? +id.slice(1) : null; }
 /* editable book text (covers, inside cover, last page) */
 const TEXT_DEFAULTS = {
@@ -552,7 +864,7 @@ const TEXT_DEFAULTS = {
   backNote: 'fly high, Lyzal ✈', bp2: 'BOARDING PASS', passengerL: 'PASSENGER', passenger: 'Lyzal', fromL: 'FROM', from: 'HOME', toL: 'TO', to: 'EVERYWHERE',
   classL: 'CLASS', cls: 'FIRST', endNote: 'Ready for more adventures?'
 };
-const textVal = k => (state.texts && state.texts[k] != null) ? state.texts[k] : TEXT_DEFAULTS[k];
+const textVal = k => (state.texts && state.texts[k] != null) ? state.texts[k] : defaultBookText(k);
 const T = k => `<span class="edt" data-text="${k}">${esc(textVal(k))}</span>`;
 let editText = false;
 function setEditText(on) {
@@ -570,8 +882,8 @@ function openTextEdit(k) {
   $('[data-reset]', sh).onclick = () => apply(null);
   $('[data-x]', sh).onclick = closeModal;
 }
-function updateBrand() { const b = $('.brand'); if (b) b.firstChild.nodeValue = textVal('coverName') + ' '; }
-function pageSpec(id, side) {
+function updateBrand() { const b = $('.brand'); if (b) { b.firstChild.nodeValue = textVal('coverName') + ' '; b.querySelector('span').textContent = state.texts && state.texts.coverTitle != null ? textVal('coverTitle') : 'Sticker Book'; } }
+function pageSpec(id, side, d = bookDesign()) {
   const r = rng(id + 'decor'), n = pageNumber(id) || 0;
   const sp = {id, side, n, paper: n % 3 === 0 ? 'kraft' : 'cream', pat: ['', 'dots', 'map', 'grid', '', 'map'][Math.floor(r() * 6)]};
   if (r() < .6) {
@@ -586,36 +898,50 @@ function pageSpec(id, side) {
   sp.washi = []; for (let i = 0; i < nw; i++) sp.washi.push({c: corners[i], t: Math.floor(r() * WASHI_TILES.length)});
   const dk = Object.keys(DOODLES);
   sp.doodle = {k: dk[Math.floor(r() * dk.length)], c: corners[nw], rot: Math.round(r() * 40 - 20)};
+  if (d.paperTone === 'uniform') sp.paper='cream';
+  sp.color=designPaperColor(d,sp.paper);
+  if(d.paperPattern!=='varied')sp.pat=d.paperPattern==='blank'?'':d.paperPattern;
+  if(d.motif!=='plane'||!['both','doodles'].includes(d.decorations))delete sp.route;
+  if(!['both','tape'].includes(d.decorations))sp.washi=[];
+  if(!['both','doodles'].includes(d.decorations)||d.motif==='none')sp.doodle=null;
+  else if(d.motif!=='plane')sp.doodle.motif=d.motif;
   return sp;
 }
-function decorHTML(id, side) {
-  if (id === 'cover') return `<div class="paper cover"><div class="stitch"></div><div class="band"></div>
-      <div class="wings">${WINGS_SVG}</div>
-      <div class="coverlabel"><div class="bphead">${PLANE('#fff')} ${T('bp')}</div><h1>${T('coverName')}</h1><h2>${T('coverTitle')}</h2>
+function decorHTML(id, side, d = bookDesign(), texts = state.texts) {
+  const T=k=>'<span class="edt" data-text="'+k+'">'+esc(texts?.[k]??defaultBookText(k,d))+'</span>';
+  const tape=i=>'background:url('+designTape(d,i).url+')';
+  const badge=d.motif==='plane'?PLANE('#fff'):'';
+  const coverDeco='<div class="cover-pattern '+d.coverPattern+'"></div>';
+  const insidePaper=paperHTML({paper:'kraft',pat:'',color:designPaperColor(d,'kraft')},d);
+  if (id === 'cover') return `<div class="paper cover" ${coverAttributes(d)} style="--name-scale:${Math.min(.145,Math.max(.066,1.55/Math.max(1,String(texts?.coverName??defaultBookText('coverName',d)).length)))}">${coverDeco}<div class="stitch"></div><div class="band"></div>
+      ${coverEmblem(d)}
+      <div class="coverlabel"><div class="bphead">${badge} ${T('bp')}</div><h1>${T('coverName')}</h1><h2>${T('coverTitle')}</h2>
         <div class="bpfoot"><span>${T('flightL')}<b>${T('flight')}</b></span><span>${T('seatL')}<b>${T('seat')}</b></span><span>${T('gateL')}<b>${T('gate')}</b></span></div></div>
-      <div class="cstar" style="left:62%;top:63%;width:9%;transform:rotate(12deg)">${STAR_SVG('#ffd96a')}</div>
-      <div class="cstar" style="left:14%;top:65%;width:7%;transform:rotate(-20deg)">${STAR_SVG('#7fb3d9')}</div>
-      <div class="covercount"></div><div class="coverhint">swipe to take off ‹‹</div></div>`;
-  if (id === 'back') return `<div class="paper cover"><div class="stitch"></div><div class="backplane">${PLANE('#ffe0a0')}</div><div class="backmark">${T('backNote')}</div></div>`;
+      ${coverStamps(d)}
+      <div class="covercount"></div><div class="coverhint">${d.motif==='plane'?'swipe to take off':'swipe to open'} ‹‹</div></div>`;
+  if (id === 'back') return `<div class="paper cover" ${coverAttributes(d)}>${coverDeco}<div class="stitch"></div>${coverBackEmblem(d)}<div class="backmark">${T('backNote')}</div></div>`;
   let html = '';
   const r = rng(id + 'decor');
   if (id === 'inside') {
-    html = `<div class="paper kraft"></div><div class="washi tl" style="${washiBg(1)}"></div><div class="washi br" style="${washiBg(2)}"></div>
-      <div class="nameplate"><div class="bphead">${PLANE('#fff')} ${T('bp2')}</div>
+    html = `${insidePaper}${['both','tape'].includes(d.decorations)?'<div class="washi tl" style="'+tape(1)+'"></div><div class="washi br" style="'+tape(2)+'"></div>':''}
+      <div class="nameplate"><div class="bphead">${badge} ${T('bp2')}</div>
         <div class="npbody"><p>${T('passengerL')}</p><b>${T('passenger')}</b></div>
-        <div class="nprow"><span>${T('fromL')}<br><b>${T('from')}</b></span><span>${T('toL')}<br><b>${T('to')}</b></span><span>${T('classL')}<br><b>${T('cls')}</b></span></div></div>`;
+        ${d.motif==='plane'||d.layout==='ticket'?'<div class="nprow"><span>'+T('fromL')+'<br><b>'+T('from')+'</b></span><span>'+T('toL')+'<br><b>'+T('to')+'</b></span><span>'+T('classL')+'<br><b>'+T('cls')+'</b></span></div>':''}</div>`;
   } else if (id === 'endpaper') {
-    html = `<div class="paper kraft"></div><div class="washi tr" style="${washiBg(4)}"></div>
-      <div class="endnote"><p>${T('endNote')}</p><button class="addpages" data-addpages>✈️ Add 2 more pages</button></div>`;
+    html = `${insidePaper}${['both','tape'].includes(d.decorations)?'<div class="washi tr" style="'+tape(4)+'"></div>':''}
+      <div class="endnote"><p>${T('endNote')}</p><button class="addpages" data-addpages>${d.motif==='plane'?'✈️':'＋'} Add 2 more pages</button></div>`;
   } else {
-    const sp = pageSpec(id, side);
-    html = `<div class="paper ${sp.paper} ${sp.pat}"></div>`;
+    const sp = pageSpec(id, side, d);
+    html = paperHTML(sp,d);
     if (sp.route) { const R = sp.route;
       html += `<div class="route"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M${R.xa} ${R.y1} Q50 ${R.cy} ${R.xb} ${R.y2}" fill="none" stroke="#6f93b5" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" style="stroke-width:1.5px"/></svg>
         <div style="position:absolute;left:${R.px}%;top:${R.py}%;width:6%;transform:translate(-50%,-50%) rotate(${R.ang}deg)">${PLANE('#6f93b5')}</div></div>`; }
-    sp.washi.forEach(w => html += `<div class="washi ${w.c}" style="${washiBg(w.t)}"></div>`);
-    const pos = {tl: 'top:6%;left:7%', tr: 'top:6%;right:7%', bl: 'bottom:8%;left:8%', br: 'bottom:8%;right:8%'}[sp.doodle.c];
-    html += `<div class="doodle" style="${pos};transform:rotate(${sp.doodle.rot}deg)">${DOODLES[sp.doodle.k]}</div>`;
+    sp.washi.forEach(w => html += `<div class="washi ${w.c}" style="${tape(w.t)}"></div>`);
+    if(sp.doodle){
+      const pos = {tl: 'top:6%;left:7%', tr: 'top:6%;right:7%', bl: 'bottom:8%;left:8%', br: 'bottom:8%;right:8%'}[sp.doodle.c];
+      const art=sp.doodle.motif?'<img style="width:100%;display:block" src="'+motifArt(sp.doodle.motif).url+'" alt="">':DOODLES[sp.doodle.k];
+      html += `<div class="doodle" style="${pos};transform:rotate(${sp.doodle.rot}deg)">${art}</div>`;
+    }
     if (sp.n) html += `<div class="pnum">${sp.n}</div>`;
   }
   return html + '<div class="gutter"></div><div class="edge"></div>';
@@ -685,11 +1011,13 @@ function updateLeaves() {
     el.querySelectorAll('.shade').forEach(s => s.style.opacity = 0);
   });
   book.style.transform = `translateX(${baseShift()}px)`;
-  const thick = c => Math.min(12, c * 1.2);
+  const leftIds=new Set(state.leaves.slice(0,p).flatMap(l=>[l.f,l.b]));
+  const placed=Object.values(state.place);const leftBulk=placed.filter(pl=>leftIds.has(pl.page)).length;
+  const thick = (c,bulk) => c ? Math.min(20, c * 1.2 + Math.min(8,bulk*.13)) : 0;
   const sl = $('#stackL'), sr = $('#stackR');
-  sl.style.width = thick(p) + 'px'; sl.style.opacity = p > 0 ? 1 : 0;
-  sr.style.width = thick(n - p) + 'px'; sr.style.opacity = p < n ? 1 : 0;
-  sl.style.left = (-thick(p)) + 'px'; sl.style.right = 'auto';
+  sl.style.width = thick(p,leftBulk) + 'px'; sl.style.opacity = p > 0 ? 1 : 0;
+  sr.style.width = thick(n - p,placed.length-leftBulk) + 'px'; sr.style.opacity = p < n ? 1 : 0;
+  sl.style.left = (-thick(p,leftBulk)) + 'px'; sl.style.right = 'auto';
   $('#prevBtn').disabled = p === 0; $('#nextBtn').disabled = p === n;
   cast.style.opacity = 0;
   schedulePrewarm();
@@ -701,7 +1029,7 @@ function layout() {
   const topH = $('#topbar').offsetHeight, trayO = 172;
   const botC = 60 + 12 + 14, botO = trayO + 12 + 14;
   const availW = W - 2 * 70, availH = H - topH - botC - 8;
-  ph = Math.floor(Math.min(availH, availW / 1.5)); pw = Math.floor(ph * .75);
+  ph = Math.max(80,Math.floor(Math.min(availH, availW / 1.5))); pw = Math.floor(ph * .75);
   const rs = document.documentElement.style;
   rs.setProperty('--pw', pw + 'px'); rs.setProperty('--ph', ph + 'px'); rs.setProperty('--trayO', trayO + 'px');
   let off = (topH - botC) / 2, k = 1;
@@ -742,7 +1070,7 @@ void main(){
   vUV=aUV; vTh=th; vD=d; vZ=z;
 }`;
   const FS = `precision highp float;
-uniform sampler2D uTexA, uTexB; uniform float uTexMirror, uBSame, uR, uMode, uFlip, uShadowA, uAlpha, uPass;
+uniform sampler2D uTexA, uTexB; uniform float uTexMirror, uBSame, uR, uMode, uFlip, uShadowA, uAlpha, uPass, uGloss, uPaper;
 varying vec2 vUV; varying float vTh, vD, vZ;
 float lum(vec4 c){ return dot(c.rgb/max(c.a,0.001), vec3(.299,.587,.114)); }
 void main(){
@@ -761,7 +1089,12 @@ void main(){
     s = 0.64 + 0.36*max(-c,0.0) + 0.18*pow(max(0.0,cos(vTh-2.4)),10.0);
   }
   if(col.a < 0.01) discard;
-  gl_FragColor = vec4(col.rgb*s, col.a) * uAlpha;
+  float curl = smoothstep(0.05,0.45,vTh) * (1.0-smoothstep(2.8,3.14,vTh));
+  float shine = pow(max(0.0, cos(vTh - 0.70)), 18.0) * curl * uGloss;
+  float rim = uPaper * curl * pow(max(0.0,1.0-abs(c)),3.0) * 0.055;
+  vec3 lit = col.rgb * s;
+  lit = mix(lit, vec3(col.a), clamp(shine + rim,0.0,0.22));
+  gl_FragColor = vec4(min(lit,vec3(col.a)), col.a) * uAlpha;
 }`;
   const QVS = `attribute vec2 aP; void main(){ gl_Position = vec4(aP,0.0,1.0); }`;
   const QFS = `precision highp float;
@@ -788,6 +1121,7 @@ void main(){
   const GX = 44, GY = 56; let nIdx = 0;
   function build(cw, ch) {
     const key = cw + 'x' + ch; if (key === cwCh) return; cwCh = key;
+    if(P)gl.deleteProgram(P.p);
     P = prog(VS.replace(/CW/g, cw.toFixed(1)).replace(/CH/g, ch.toFixed(1)), FS);
   }
   try {
@@ -836,12 +1170,13 @@ void main(){
       gl.uniform4f(u.uM, a, b, c, d); gl.uniform2f(u.uT, sh.T[0], sh.T[1]); gl.uniform1f(u.uR, Math.max(.3, sh.r));
       gl.uniform1f(u.uTexMirror, sh.texMirror ? 1 : 0); gl.uniform1f(u.uBSame, sh.bSame ? 1 : 0);
       gl.uniform1f(u.uFlip, det > 0 ? 1 : 0); gl.uniform1f(u.uAlpha, sh.alpha == null ? 1 : sh.alpha);
+      gl.uniform1f(u.uPaper,sh.paper===false?0:1);gl.uniform1f(u.uGloss,sh.paper===false?.20:.045);
       gl.uniform1f(u.uBend, sh.bend == null ? 10 : sh.bend); gl.uniform1f(u.uZMax, sh.zmax || (2 * Math.max(.3, sh.r) + .001));
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sh.texA); gl.uniform1i(u.uTexA, 0);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, sh.texB); gl.uniform1i(u.uTexB, 1);
       if (sh.shadowA > 0) {   // soft shadow: a few offset passes
         gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.uMode, 1); gl.uniform1f(u.uLift, sh.lift || 0);
-        [[.55, .4], [.8, .35], [1.1, .25]].forEach(([k, w]) => { gl.uniform1f(u.uShadowK, k); gl.uniform1f(u.uShadowA, sh.shadowA * w); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0); });
+        [[.40, .23], [.68, .30], [.96, .29], [1.30, .18]].forEach(([k, w]) => { gl.uniform1f(u.uShadowK, k); gl.uniform1f(u.uShadowA, sh.shadowA * w); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0); });
       }
       gl.disable(gl.DEPTH_TEST); gl.uniform1f(u.uMode, 0);
       gl.uniform1f(u.uPass, 0); gl.drawElements(gl.TRIANGLES, nIdx, gl.UNSIGNED_SHORT, 0);   // paper still facing up
@@ -873,14 +1208,15 @@ function drawPageTexture(id, side) {
   if (side === 'front') { x.moveTo(0, 0); x.lineTo(W - R, 0); x.arcTo(W, 0, W, R, R); x.lineTo(W, H - R); x.arcTo(W, H, W - R, H, R); x.lineTo(0, H); }
   else { x.moveTo(W, 0); x.lineTo(R, 0); x.arcTo(0, 0, 0, R, R); x.lineTo(0, H - R); x.arcTo(0, H, R, H, R); x.lineTo(W, H); }
   x.closePath(); x.clip();
-  const sp = pageSpec(id, side);
-  x.fillStyle = sp.paper === 'kraft' ? '#e8d3ae' : '#f8f0de'; x.fillRect(0, 0, W, H);
-  x.fillStyle = x.createPattern(NOISE_TILE, 'repeat'); x.fillRect(0, 0, W, H);
+  const design=bookDesign(), sp = pageSpec(id, side, design);
+  x.fillStyle = sp.color; x.fillRect(0, 0, W, H);
+  if(design.grain==='textured'){x.fillStyle = x.createPattern(NOISE_TILE, 'repeat'); x.fillRect(0, 0, W, H);}
   // background pattern inside 6% / 7% inset
   const ix = W * .07, iy = H * .06, iw = W - 2 * ix, ih = H - 2 * iy;
   x.save(); x.beginPath(); x.rect(ix, iy, iw, ih); x.clip();
   if (sp.pat === 'dots') { const g = W * .05; x.fillStyle = 'rgba(120,90,60,.22)'; for (let yy = iy + g / 2; yy < iy + ih; yy += g) for (let xx = ix + g / 2; xx < ix + iw; xx += g) { x.beginPath(); x.arc(xx, yy, 1.2, 0, 7); x.fill(); } }
   const grid = (g, col) => { x.fillStyle = col; for (let yy = iy; yy < iy + ih; yy += g) x.fillRect(ix, yy, iw, 1); for (let xx = ix; xx < ix + iw; xx += g) x.fillRect(xx, iy, 1, ih); };
+  if (sp.pat === 'lines') { x.fillStyle='rgba(100,135,170,.2)'; for(let yy=iy+W*.06-1;yy<iy+ih;yy+=W*.06)x.fillRect(ix,yy,iw,1); }
   if (sp.pat === 'grid') grid(W * .055, 'rgba(100,135,170,.13)');
   if (sp.pat === 'map') { grid(W * .11, 'rgba(100,135,170,.09)'); x.lineWidth = 1;
     [[.18, .16], [.3, .14]].forEach(([rr, a]) => { x.strokeStyle = `rgba(100,135,170,${a})`; x.beginPath(); x.arc(ix + iw / 2, iy + ih / 2, W * rr, 0, 7); x.stroke(); }); }
@@ -897,12 +1233,12 @@ function drawPageTexture(id, side) {
     const pts = [[0, 8], [3, 0], [6, 10], [9, 0], [100, 0], [97, 12], [100, 25], [97, 38], [100, 50], [97, 63], [100, 76], [97, 88], [100, 100], [94, 92], [91, 100], [0, 100], [3, 88], [0, 76], [3, 63], [0, 50], [3, 38], [0, 25], [3, 12]];
     x.beginPath(); pts.forEach(([px, py], i) => x[i ? 'lineTo' : 'moveTo'](px * ww / 100, py * wh / 100)); x.closePath();
     x.shadowColor = 'rgba(0,0,0,.12)'; x.shadowBlur = 2; x.shadowOffsetY = 1;
-    x.globalAlpha = .86; x.fillStyle = x.createPattern(WASHI_TILES[w.t], 'repeat'); x.fill(); x.restore();
+    x.globalAlpha = .86; x.fillStyle = x.createPattern(designTape(design,w.t).canvas, 'repeat'); x.fill(); x.restore();
   }
-  { const d = sp.doodle, im = DOODLE_IMG[d.k], dw = W * .13;
+  if(sp.doodle) { const d = sp.doodle, im = d.motif?motifArt(d.motif).canvas:DOODLE_IMG[d.k], dw = W * .13;
     const dx = d.c[1] === 'l' ? (d.c[0] === 't' ? .07 : .08) * W : W - (d.c[0] === 't' ? .07 : .08) * W - dw;
     const dy = d.c[0] === 't' ? .06 * H : H - .08 * H - dw;
-    if (im.complete && im.naturalWidth) { x.save(); x.globalAlpha = .55; x.translate(dx + dw / 2, dy + dw / 2); x.rotate(d.rot * DEG); x.drawImage(im, -dw / 2, -dw / 2, dw, dw); x.restore(); } else complete = false; }
+    if (d.motif || (im.complete && im.naturalWidth)) { x.save(); x.globalAlpha = .55; x.translate(dx + dw / 2, dy + dw / 2); x.rotate(d.rot * DEG); x.drawImage(im, -dw / 2, -dw / 2, dw, dw); x.restore(); } else complete = false; }
   if (sp.n) { const fs = W * .045; x.font = `500 ${fs}px Caveat, cursive`; const tw = x.measureText(String(sp.n)).width;
     const bw = tw + W * .07, bh = fs * 1.25, bx = side === 'front' ? W - W * .06 - bw : W * .06, by = H - H * .026 - bh;
     x.save(); x.shadowColor = 'rgba(0,0,0,.1)'; x.shadowBlur = 2; x.shadowOffsetY = 1; x.fillStyle = '#fff';
@@ -923,8 +1259,8 @@ function drawPageTexture(id, side) {
     x.save(); x.translate(pl.x * W, pl.y * H); x.rotate(pl.r * DEG);
     if (im.complete && im.naturalWidth) { x.save(); x.shadowColor = 'rgba(60,35,15,.34)'; x.shadowBlur = 7; x.shadowOffsetY = 3; x.drawImage(im, -w / 2, -h / 2, w, h); x.restore(); } else complete = false;
     if (pl.label !== false && st.name) { const fs = W * .045; x.fillStyle = '#5a3f2c'; x.textAlign = 'center'; x.textBaseline = 'top';
-      x.font = `700 ${fs}px Caveat, cursive`; x.fillText(st.name, 0, h / 2 + 4);
-      x.globalAlpha = .7; x.font = `500 ${fs * .68}px Caveat, cursive`; x.fillText(fmtDate(st.created), 0, h / 2 + 4 + fs * .95); }
+      x.font = `700 ${fs}px ${BOOK_FONTS[design.font]}`; x.fillText(st.name, 0, h / 2 + 4);
+      x.globalAlpha = .7; x.font = `500 ${fs * .68}px ${BOOK_FONTS[design.font]}`; x.fillText(fmtDate(st.created), 0, h / 2 + 4 + fs * .95); }
     x.restore();
   });
   x.restore();
@@ -936,7 +1272,7 @@ function stickerImg(st) { if (!st.img) { st.img = new Image(); st.img.src = st.u
 const TEX = new Map();
 function texKey(id) {
   const pls = Object.entries(state.place).filter(([, pl]) => pl.page === id).map(([sid, pl]) => [sid, pl, stickers.get(sid) && stickers.get(sid).name]);
-  return pw + 'x' + ph + ':' + fontVer + ':' + JSON.stringify(pls);
+  return pw + 'x' + ph + ':' + fontVer + ':' + JSON.stringify({...bookDesign(),photo:''}) + ':' + JSON.stringify(pls);
 }
 function ensureTex(id) {
   const side = pageSide[id] || 'front'; let e = TEX.get(id); const key = texKey(id);
@@ -1113,7 +1449,7 @@ function finishTurn() {
   save();
 }
 function autoTurn(dir) {
-  if (turn || gest) return;
+  if (turn || gest || sdrag) return;
   const leaf = dir > 0 ? state.p : state.p - 1;
   if (leaf >= 0 && leaf < N() && isSoft(leaf)) { autoSoft(leaf, dir); return; }
   if (dir > 0 && state.p < N()) { startTurn(state.p, 0); turn.start = 0; turn.drag = false; turn.target = 180; turn.v = 260; }
@@ -1355,6 +1691,7 @@ function stickerTex(st) {
     bx.drawImage(im, 0, 0); bx.globalCompositeOperation = 'source-in';
     const g = bx.createLinearGradient(0, 0, back.width, back.height); g.addColorStop(0, '#f6f2ea'); g.addColorStop(1, '#e6dfd2');
     bx.fillStyle = g; bx.fillRect(0, 0, back.width, back.height);
+    bx.globalCompositeOperation='source-atop';bx.globalAlpha=.34;bx.fillStyle=bx.createPattern(NOISE_TILE,'repeat');bx.fillRect(0,0,back.width,back.height);bx.globalAlpha=1;
     const b = StickCurl.newTex(); StickCurl.upload(b, back);
     st.gl = {a, b};
   }
@@ -1417,7 +1754,7 @@ function renderStick() {
   const T = [d.cx - (M[0] * W / 2 + M[2] * H / 2), d.cy - (M[1] * W / 2 + M[3] * H / 2)];
   const g = stickGeom(d);
   StickCurl.draw({cw: innerWidth, ch: innerHeight, sheets: [{texA: d.tex.a, texB: d.tex.b, W, H, A0: g.A0, n: g.n, r: g.r, bend: g.bend, zmax: g.zmax,
-    M, T, texMirror: false, bSame: true, shadowA: .34 * d.alpha, lift: 18 * d.lift, quadA: 0, alpha: d.alpha}]});
+    M, T, texMirror: false, bSame: true, shadowA: .34 * d.alpha, lift: 18 * d.lift, quadA: 0, alpha: d.alpha, paper: false}]});
   return g;
 }
 function fullyPeeled(d, g) {   // every corner beyond the curl line = nothing left stuck
@@ -1490,6 +1827,7 @@ function finishStick() {
     d.g.el.style.visibility = '';
   }
   StickCurl.clear(); stickCv.style.display = 'none';
+  if(d.st.gl){StickCurl.del(d.st.gl.a);StickCurl.del(d.st.gl.b);delete d.st.gl;}
 }
 function endDrag(x, y, g, cancelled) {
   if (!sdrag) return endDragDOM(x, y, g, cancelled);
@@ -1632,7 +1970,7 @@ function openRename(id) {
     <div class="fin-side"><input type="text" id="rn" maxlength="28" value="${esc(st.name)}" placeholder="No name"></div>
     <div class="row"><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-ok>Save</button></div></div>`);
   const inp = $('#rn', sh); setTimeout(() => { inp.focus(); inp.select(); }, 50);
-  const ok = async () => { st.name = inp.value.trim(); closeModal(); await DB.put(dbRecord(st)); if (state.place[id]) { renderStickers(state.place[id].page); select(id, true); } renderTray(); };
+  const ok = async () => { const name=inp.value.trim();try{await DB.put({...dbRecord(st),name});}catch(e){toast('Could not save name. Please try again.');return;}st.name=name;closeModal();if(state.place[id]){renderStickers(state.place[id].page);select(id,true);}renderTray(); };
   $('[data-ok]', sh).onclick = ok; inp.onkeydown = e => { if (e.key === 'Enter') ok(); };
   $('[data-x]', sh).onclick = closeModal;
 }
@@ -1699,9 +2037,9 @@ function loadImage(src) {
   return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not open that picture')); i.src = src; });
 }
 function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
-function canvasToBlob(c) { return new Promise(r => c.toBlob(r, 'image/png')); }
+function canvasToBlob(c) { return new Promise((r,j) => c.toBlob(b=>b?r(b):j(new Error('Image could not be encoded')), 'image/png')); }
 async function prepareImage(file) {
-  const url = URL.createObjectURL(file); const img = await loadImage(url); URL.revokeObjectURL(url);
+  const url = URL.createObjectURL(file); let img; try{img=await loadImage(url);}finally{URL.revokeObjectURL(url);}
   const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
   const orig = newCanvas(img.naturalWidth * k, img.naturalHeight * k);
   orig.getContext('2d').drawImage(img, 0, 0, orig.width, orig.height);
@@ -1887,7 +2225,7 @@ function openEditor(orig, cut, note, opts) {
     else { ctx.clip(); ctx.clearRect(x - r, y - r, r * 2, r * 2); ctx.drawImage(orig, 0, 0); }
     ctx.restore();
   };
-  const line = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), st = Math.max(.5, radius() / 3); for (let t = 0; t <= d; t += st) dab(a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d); dab(b[0], b[1]); };
+  const line = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), st = Math.max(.5, radius() / 3); if(d<.001){dab(...b);return;} for (let t = 0; t <= d; t += st) dab(a[0] + (b[0] - a[0]) * t / d, a[1] + (b[1] - a[1]) * t / d); dab(b[0], b[1]); };
   const magic = p => { if (magicErase(ed, origData, p[0], p[1], +slider.value) > 0) { cleanSpecks(ed); sfx.crackle(.3); } lastMagic = performance.now(); };
 
   /* spot check: dark backdrop so white bits show, and loose leftovers glow pink */
@@ -1974,18 +2312,17 @@ async function processBatch(files) {
   const b = batch;
   for (let i = 0; i < b.items.length; i++) {
     if (b.cancelled) break;
-    const it = b.items[i]; it.status = 'cutting'; updateCard(i);
+    const it = b.items[i]; if(it.removed)continue;it.status = 'cutting'; updateCard(i);
     try {
       it.orig = await prepareImage(it.file);
-      const r = await autoCut(it.orig, (key, cur, tot) => { if (key.startsWith('fetch')) { it.dl = Math.round(cur / tot * 100); updateCard(i); } });
+      const r = await autoCut(it.orig, (key, cur, tot) => { if (batch===b&&!b.cancelled&&key.startsWith('fetch')) { it.dl = Math.round(cur / tot * 100); updateCard(i); } });
       it.full = r.cut; it.note = r.note; it.final = trim(it.full);
       it.status = !it.final ? 'empty' : r.note ? 'check' : 'done';
     } catch (e) { it.status = 'error'; }
     if (b.cancelled) break;
     updateCard(i);
   }
-  b.running = false; makerBusy = false;
-  if (batch === b) updateBatchFooter();
+  b.running = false; if(batch===b){makerBusy=false;updateBatchFooter();}
 }
 function openBatch() {
   const b = batch;
@@ -2008,7 +2345,7 @@ function openBatch() {
     openEditor(it.orig, it.full, it.note, {batch: true, done: t => { it.final = t; it.preview = null; it.status = 'done'; it.note = ''; openBatch(); }});
   });
   sh.querySelectorAll('[data-del]').forEach(x => x.onclick = () => { const it = b.items[+x.dataset.del]; it.removed = true; $('#bc' + x.dataset.del).style.display = 'none'; updateBatchFooter(); });
-  $('#bcancel', sh).onclick = () => { b.cancelled = true; batch = null; makerBusy = false; closeModal(); };
+  $('#bcancel', sh).onclick = () => { if(b.saving)return; b.cancelled = true; batch = null; makerBusy = false; closeModal(); };
   $('#badd', sh).onclick = () => addBatch();
   b.items.forEach((it, i) => { updateCard(i); if (it.removed) $('#bc' + i).style.display = 'none'; });
   updateBatchFooter();
@@ -2031,11 +2368,14 @@ function updateBatchFooter() {
   btn.textContent = batch.running ? 'Cutting…' : `Add ${ready} to my book 📒`;
 }
 async function addBatch() {
-  const b = batch; if (!b || b.running) return;
+  const b = batch; if (!b || b.running || b.saving) return; b.saving=true;
   const list = b.items.filter(it => !it.removed && it.final);
-  $('#badd').disabled = true; $('#badd').textContent = 'Adding…';
+  $('#badd').disabled = true; $('#badd').textContent = 'Adding…'; $('#bcancel').disabled=true;
   let lastId = null;
-  for (const it of list) { const st = await saveSticker(it.final, bordered(it.final, b.level), it.name.trim()); lastId = st.id; }
+  for (const it of list) {
+    try {const st=await saveSticker(it.final,bordered(it.final,b.level),it.name.trim());lastId=st.id;it.removed=true;}
+    catch(e){b.saving=false;renderTray();if(batch===b){openBatch();toast('Some stickers could not be saved. Retry the remaining ones.');}return;}
+  }
   batch = null; closeModal();
   if (!state.trayOpen) setTray(true); renderTray();
   sfx.sparkle(); if (lastId) sparkles(trayList.querySelector(`[data-sid="${lastId}"]`));
@@ -2045,8 +2385,8 @@ async function saveSticker(cut, stickerCanvas, name) {
   const [stickerBlob, cutBlob] = await Promise.all([canvasToBlob(stickerCanvas), canvasToBlob(cut)]);
   const st = {id: uid(), name, created: Date.now(), w: stickerCanvas.width, h: stickerCanvas.height, stickerBlob, cutBlob};
   st.url = URL.createObjectURL(stickerBlob); stickerImg(st);
+  try { await DB.put(dbRecord(st)); } catch (e) { URL.revokeObjectURL(st.url); throw e; }
   stickers.set(st.id, st);
-  try { await DB.put(dbRecord(st)); } catch (e) { toast("Couldn't save — storage may be full"); }
   return st;
 }
 
@@ -2106,7 +2446,7 @@ function openFinish(cut) {
   $('#add', sh).onclick = async () => {
     const btn = $('#add', sh); btn.disabled = true;
     const name = $('#finName', sh).value.trim();
-    const st = await saveSticker(cut, stickerCanvas, name);
+    let st;try{st=await saveSticker(cut,stickerCanvas,name);}catch(e){btn.disabled=false;toast('Could not save sticker. Try again or free space.');return;}
     closeModal(); justMade = st.id; if (!state.trayOpen) setTray(true); renderTray(); justMade = null;
     sfx.sparkle(); sparkles(trayList.querySelector(`[data-sid="${st.id}"]`)); toast('New sticker landed! Drag it into your book ✈️');
   };
@@ -2134,6 +2474,7 @@ function addPages() {
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-addpages]')) addPages(); });
 $('#addPagesBtn').onclick = addPages;
+$('#designBtn').onclick = openDesignStudio;
 $('#editBtn').onclick = () => { sfx.init(); sfx.tap(); setEditText(!editText); };
 $('#prevBtn').onclick = () => autoTurn(-1);
 $('#nextBtn').onclick = () => autoTurn(1);
@@ -2147,13 +2488,14 @@ document.addEventListener('keydown', e => {
 window.addEventListener('resize', () => { clearTimeout(layout.t); layout.t = setTimeout(layout, 80); });
 
 /* ---------------- updates ---------------- */
-function reloadFresh() { location.replace(location.pathname + '?v=' + Date.now()); }
+async function reloadFresh() { if(modal.classList.contains('on')||turn||gest||sdrag){toast('Finish your activity before updating');return;} try{await flushBook();}catch(e){toast('Save your book before updating');return;} location.replace(location.pathname + '?v=' + Date.now()); }
 async function checkUpdate(manual) {
   const b = $('#updBtn');
   if (manual && b.classList.contains('has')) { toast('Updating…'); return setTimeout(reloadFresh, 400); }
   if (manual) b.classList.add('spin');
   try {
     const r = await fetch(location.pathname + '?check=' + Date.now(), {cache: 'no-store'});
+    if(!r.ok)throw new Error('Could not check for updates');
     const m = (await r.text()).match(/const APP_VERSION = '([^']+)'/);
     if (m && m[1] !== APP_VERSION) {
       b.classList.add('has');
@@ -2177,13 +2519,14 @@ function buildSky() {
     await DB.open();
     const saved = await DB.get('book');
     if (saved && Array.isArray(saved.leaves)) state = Object.assign(state, saved);
+    if(state.design)state.design=normalizeDesign(state.design);
     for (const s of (await DB.all()) || []) { s.url = URL.createObjectURL(s.stickerBlob); stickers.set(s.id, s); stickerImg(s); }
     for (const id in state.place) if (!stickers.has(id)) delete state.place[id];
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { console.warn(e); toast("Saving isn't available in this browser mode"); }
   state.p = clamp(state.p | 0, 0, N());
   document.body.classList.toggle('trayopen', !!state.trayOpen);
-  updateSoundBtn(); buildBook(); renderTray(); layout(); updateBrand();
+  applyBookDesign(); updateSoundBtn(); buildBook(); renderTray(); layout(); updateBrand();
   $('#ver').textContent = 'v' + APP_VERSION + (PageCurl.ok ? '' : ' · basic pages');
   if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname);
   setTimeout(() => checkUpdate(false), 2500);
@@ -2192,3 +2535,4 @@ function buildSky() {
 </script>
 </body>
 </html>
+
