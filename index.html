@@ -479,7 +479,7 @@ body[data-personalized="yes"] .glass{background:linear-gradient(180deg,rgba(255,
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '12.1';
+const APP_VERSION = '12.2';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -524,10 +524,10 @@ function defaultLeaves() {
 }
 let state = {leaves: defaultLeaves(), place: {}, p: 0, muted: false, nextNum: 15, trayOpen: false};
 const stickers = new Map();   // id -> {id,name,created,w,h,stickerBlob,cutBlob,url}
-let saveTimer = null;
-function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => DB.set('book', state).catch(() => toast('Book changes could not be saved. Check device storage.')), 250); }
-function flushBook() {clearTimeout(saveTimer);return DB.set('book',state);}
-window.addEventListener('pagehide',()=>{if(DB.db)flushBook().catch(()=>{});});
+let saveTimer = null, bookLoaded = false;
+function save() { if(!bookLoaded){toast('Book storage is not ready');return;}clearTimeout(saveTimer);saveTimer=setTimeout(()=>DB.set('book',state).catch(()=>toast('Book changes could not be saved. Check device storage.')),250); }
+function flushBook() { if(!bookLoaded)return Promise.reject(new Error('Book not loaded'));clearTimeout(saveTimer);return DB.set('book',state);}
+window.addEventListener('pagehide',()=>{if(bookLoaded&&saveTimer)flushBook().catch(()=>{});});
 const N = () => state.leaves.length;
 
 /* ---------------- sounds (Web Audio, no files) ---------------- */
@@ -850,7 +850,7 @@ function openDesignStudio() {
     // Explicit transaction before applying any changes; do not overwrite older data if it fails.
     clearTimeout(saveTimer);
     try {
-      if(!DB.db)throw new Error('storage unavailable');
+      if(!bookLoaded||!DB.db)throw new Error('storage unavailable');
       await DB.set('book',next);
       state=next;applyBookDesign();closeModal();buildBook();layout();updateBrand();sfx.sparkle();toast('Your book, your style! ✓');
     } catch(e) {
@@ -2387,6 +2387,7 @@ async function addBatch() {
   toast(`${list.length} new stickers landed! ✈️`);
 }
 async function saveSticker(cut, stickerCanvas, name) {
+  if(!bookLoaded)throw new Error('Book not loaded');
   const [stickerBlob, cutBlob] = await Promise.all([canvasToBlob(stickerCanvas), canvasToBlob(cut)]);
   const st = {id: uid(), name, created: Date.now(), w: stickerCanvas.width, h: stickerCanvas.height, stickerBlob, cutBlob};
   st.url = URL.createObjectURL(stickerBlob); stickerImg(st);
@@ -2527,6 +2528,7 @@ function buildSky() {
     if(state.design)state.design=normalizeDesign(state.design);
     for (const s of (await DB.all()) || []) { s.url = URL.createObjectURL(s.stickerBlob); stickers.set(s.id, s); stickerImg(s); }
     for (const id in state.place) if (!stickers.has(id)) delete state.place[id];
+    bookLoaded=true;
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) { console.warn(e); toast("Saving isn't available in this browser mode"); }
   state.p = clamp(state.p | 0, 0, N());
