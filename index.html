@@ -87,11 +87,11 @@ button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 .paper.dots::before,.paper.lines::before,.paper.grid::before,.paper.map::before{content:"";position:absolute;inset:6% 7%}
 .paper.map::before{background:radial-gradient(circle at 50% 50%, transparent 0 calc(var(--pw)*.18), rgba(100,135,170,.16) calc(var(--pw)*.18) calc(var(--pw)*.18 + 1px), transparent calc(var(--pw)*.18 + 1px) calc(var(--pw)*.3), rgba(100,135,170,.14) calc(var(--pw)*.3) calc(var(--pw)*.3 + 1px), transparent calc(var(--pw)*.3 + 1px)),linear-gradient(rgba(100,135,170,.09) 1px, transparent 1px) 0 0/calc(var(--pw)*.11) calc(var(--pw)*.11),linear-gradient(90deg, rgba(100,135,170,.09) 1px, transparent 1px) 0 0/calc(var(--pw)*.11) calc(var(--pw)*.11)}
 .route{position:absolute;inset:0;pointer-events:none;opacity:.75}.route svg{width:100%;height:100%;display:block}
-.paper.dots::before{background:radial-gradient(rgba(120,90,60,.22) 1.1px, transparent 1.6px) 0 0/calc(var(--pw)*.05) calc(var(--pw)*.05)}
+.paper.dots::before{background:radial-gradient(var(--dot-ink,rgba(120,90,60,.22)) 1.1px, transparent 1.6px) 0 0/calc(var(--pw)*.05) calc(var(--pw)*.05)}
 .paper.lines::before{background:repeating-linear-gradient(180deg, transparent 0 calc(var(--pw)*.06 - 1px), rgba(100,135,170,.2) calc(var(--pw)*.06 - 1px) calc(var(--pw)*.06))}
 .paper.grid::before{background:
-  linear-gradient(rgba(100,135,170,.13) 1px, transparent 1px) 0 0/calc(var(--pw)*.055) calc(var(--pw)*.055),
-  linear-gradient(90deg, rgba(100,135,170,.13) 1px, transparent 1px) 0 0/calc(var(--pw)*.055) calc(var(--pw)*.055)}
+  linear-gradient(var(--grid-ink,rgba(100,135,170,.13)) 1px, transparent 1px) 0 0/calc(var(--pw)*.055) calc(var(--pw)*.055),
+  linear-gradient(90deg, var(--grid-ink,rgba(100,135,170,.13)) 1px, transparent 1px) 0 0/calc(var(--pw)*.055) calc(var(--pw)*.055)}
 .gutter{position:absolute;top:0;bottom:0;width:18%;pointer-events:none}
 .front .gutter{left:0;background:linear-gradient(90deg, rgba(70,45,20,.32), rgba(70,45,20,.10) 30%, transparent)}
 .back .gutter{right:0;background:linear-gradient(270deg, rgba(70,45,20,.32), rgba(70,45,20,.10) 30%, transparent)}
@@ -424,10 +424,94 @@ body[data-personalized="yes"] .glass{background:linear-gradient(180deg,rgba(255,
 @media(max-width:720px){#designBtn{padding:0 10px}#designBtn .design-label{display:none}.design-body{grid-template-columns:minmax(140px,.7fr) minmax(225px,1.3fr)}.design-preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.design-colors{grid-template-columns:1fr}.design-mini{--pw:clamp(112px,20vw,170px)}.design-sheet{padding:12px}.brand{font-size:20px;padding:3px 10px}.tbtn.primary{padding:0 10px}}
 @media(prefers-reduced-motion:reduce){.skyplane,.coverhint,.sparkle,.sheet,.tcard.new{animation:none!important}.glass,.tbtn,#tray,#bookWrap{transition-duration:.1s!important}}
 
+/* v13 craft-table refresh: tactile materials, miniature print patterns and previews */
+.paper-extra{position:absolute;inset:6% 7%;background-repeat:repeat;background-size:calc(var(--pw)*.16) calc(var(--pw)*.16);opacity:.20;pointer-events:none}
+.paper-frame{position:absolute;inset:3.5%;border:calc(var(--pw)*.004) solid var(--frame-ink);border-radius:calc(var(--pw)*.035);opacity:.56;pointer-events:none}
+.paper-frame.dashed{border-style:dashed}
+.paper-frame.double::after{content:"";position:absolute;inset:1.5%;border:inherit;border-radius:inherit}
+.cover-pattern.craft-tile{background-repeat:repeat;background-size:calc(var(--pw)*.16) calc(var(--pw)*.16);opacity:.30}
+.paper.cover[data-material="velvet"]{background-image:var(--noise),radial-gradient(ellipse at 25% 18%,rgba(255,255,255,.43),transparent 55%),radial-gradient(ellipse at 75% 100%,#3e213844,transparent 65%),linear-gradient(135deg,var(--cover-light),var(--cover-color) 55%,var(--cover-dark))!important}
+.paper.cover[data-material="metallic"]{background-image:linear-gradient(128deg,transparent 8%,#fff7 31%,transparent 44%,#ffe7fc66 62%,transparent 79%),var(--noise),linear-gradient(135deg,var(--cover-light),var(--cover-color),var(--cover-dark))!important}
+.paper.cover[data-binding="none"] .band,.paper.cover[data-binding="stitch"] .band,.paper.cover[data-binding="none"] .stitch{display:none}
+.paper.cover[data-binding="ribbon"] .band{width:7%;right:9%;background:linear-gradient(90deg,var(--cover-dark),var(--trim-color) 28%,var(--cover-light) 72%,var(--cover-dark));box-shadow:1px 2px 4px #3e24494d}
+.binding-bow{position:absolute;right:2%;top:46%;width:22%;filter:drop-shadow(1px 3px 3px #49273d55);z-index:2;pointer-events:none}
+.binding-bow img{width:100%;display:block}
+.paper.cover[data-cover-layout="patch"] .coverlabel{left:9%;right:17%;top:28%;padding:10% 4% 9%;border-radius:calc(var(--pw)*.075);border:calc(var(--pw)*.006) solid var(--trim-color);outline:2px dashed #a88e984d;outline-offset:-7px;transform:rotate(-2deg);background:var(--noise),#fff7ed}
+.paper.cover[data-cover-layout="patch"] .bphead,.paper.cover[data-cover-layout="patch"] .bpfoot{display:none}
+.paper.cover[data-cover-layout="patch"] h1{margin:0 0 4%;line-height:1.05}
+.paper.cover[data-cover-layout="patch"] .cover-emblem{height:23%;top:2%;left:28%;width:44%;filter:drop-shadow(0 3px 4px #4a244055)}
+.cover-themed-stamp{width:15%;height:13%;left:64%;top:67%}
+body[data-desk="candy"]{background:radial-gradient(ellipse at 15% 17%,#fff9 0%,transparent 42%),radial-gradient(ellipse at 83% 80%,#fff7 0%,transparent 47%),repeating-linear-gradient(130deg,#fff0 0 36px,#ffffff20 36px 72px),linear-gradient(145deg,var(--desk-top),var(--desk-bottom))}
+body[data-desk="clouds"]{background:radial-gradient(ellipse at 18% 13%,#fff9 0%,transparent 38%),radial-gradient(ellipse at 86% 80%,#fff9 0%,transparent 43%),linear-gradient(155deg,var(--desk-top),var(--desk-bottom))}
+#deskCharms{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.desk-charm{position:absolute;width:clamp(40px,7vw,100px);height:auto;opacity:.76;filter:drop-shadow(1px 5px 4px #38293e40);transform:rotate(var(--dr))}
+.charm-0{top:12%;left:1.4%;--dr:-15deg}.charm-1{bottom:10%;right:1.7%;--dr:13deg;width:clamp(28px,5vw,72px)}
+.charm-2{bottom:14%;left:1.5%;--dr:-12deg;width:clamp(28px,4.5vw,65px)}.charm-3{top:13%;right:2%;--dr:11deg;width:clamp(34px,6vw,86px)}
+.desk-pencil{position:absolute;left:3.2%;top:33%;width:18px;height:180px;border-radius:3px;background:linear-gradient(90deg,#fff7,transparent 35%,#0002),linear-gradient(0deg,#e5b5a6 0 10%,#c5c5ca 10% 19%,#f5bf80 19% 100%);transform:rotate(-18deg);box-shadow:3px 5px 8px #482e353c}
+.desk-pencil::before{content:"";position:absolute;top:-26px;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:26px solid #ddbd90}
+.desk-tape{position:absolute;right:2%;bottom:18%;width:65px;height:65px;border:13px solid #e6a5b7;border-radius:50%;box-shadow:5px 7px 8px #523e3660,inset 3px 4px 6px #523e3650;transform:rotate(-18deg) scaleY(.82)}
+.desk-paperclip{position:absolute;right:4%;top:22%;width:17px;height:55px;border:3px solid #dbb46c;border-radius:12px;transform:rotate(30deg);box-shadow:2px 3px 4px #513d4635}
+.design-sheet{background:linear-gradient(140deg,#fffaf1,#f8e9e3);border:1px solid #fff9;border-radius:26px}
+.design-sheet h2{color:#754c68}.design-tabs{background:#fbf1e9}
+.design-tabs button{background:#ecdde6;color:#63485e}.design-tabs button.on{background:#875d82;color:#fff}
+.design-preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.design-preset{background:#fffaf7;min-height:90px;gap:7px;padding:7px 4px;color:#5f4a58;border:1.5px solid #ead9e0}
+.design-preset span{position:relative;width:49px;height:57px;background:linear-gradient(140deg,#ffffff35,transparent),var(--sw);border-radius:4px 8px 8px 4px;border-right:3px solid #0002;box-shadow:2px 3px 0 #e7d6c6,4px 5px 0 #baa3ad55}
+.design-preset span img{width:85%;height:70%;object-fit:contain}
+.design-preset.on,.design-choice.on{border-color:#a575a0;background:#f8e6f3;box-shadow:0 1px 0 #fff inset;color:#694264}
+.design-choice{display:inline-flex;align-items:center;gap:5px;background:#fffaf8;border-color:#e7d5dc}.design-choice img{width:29px;height:29px;object-fit:contain}
+.design-group>label,.design-group>legend{color:#79586b}.design-color{background:#fffaf7;border-color:#ead9e0}
+.design-scope{padding:12px;background:#f1e2eb;border-radius:14px;margin-bottom:13px}
+.design-scope select{display:block;width:100%;border:1px solid #d5b9cc;border-radius:10px;background:#fffbf9;color:#66435c;font-family:inherit;font-size:16px;padding:9px;min-height:44px}
+.design-scope .design-choice{margin-top:8px;font-size:13px;min-height:35px}
+.design-choice[hidden],button[hidden]{display:none!important}
+.design-preview{position:relative;isolation:isolate;border:1px solid #fff9}
+.design-preview .preview-paper{--pw:clamp(82px,12.5vw,145px);height:calc(var(--pw)*1.333);width:calc(var(--pw)*2);display:flex;overflow:visible;background:#ece0d0;box-shadow:0 9px 15px #4a314938}
+.preview-leaf{width:var(--pw);height:100%;position:relative;overflow:hidden}
+.preview-leaf:first-child{border-radius:6px 0 0 6px}.preview-leaf:last-child{border-radius:0 6px 6px 0}.preview-leaf.focus-page{outline:2px solid #a575a0;outline-offset:3px;z-index:1}
+.design-preview:not([data-active="paper"]) .preview-paper{display:none}
+.design-preview[data-active="paper"] .design-mini{display:none}
+.design-preview .preview-leaf .paper::before{inset:6% 7%}
+.preview-paper-caption{font-size:13px;color:#5a435b;max-width:100%;text-align:center;background:#fff8;padding:5px 9px;border-radius:12px}
+.design-preview:not([data-active="paper"]) .preview-paper-caption{display:none}
+.design-preview[data-active="desk"] .design-mini{transform:rotate(-5deg);box-shadow:7px 12px 0 #d8c5b4,13px 24px 25px #4a314957}
+.design-preview .coverhint{visibility:hidden}
+.preview-desk-charms{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.preview-desk-charms .desk-charm{width:15%;max-width:42px;opacity:.8}
+.preview-desk-charms .desk-pencil{height:80px;width:9px;left:6%}.preview-desk-charms .desk-pencil::before{top:-11px;border-left-width:4.5px;border-right-width:4.5px;border-bottom-width:11px}
+.preview-desk-charms .desk-tape{width:32px;height:32px;border-width:6px;bottom:12%;right:6%}
+.preview-desk-charms .desk-paperclip{width:9px;height:25px;border-width:2px;right:6%}
+.design-preview>.live-preview-tag,.design-preview>.design-mini,.design-preview>.preview-paper,.design-preview>.preview-paper-caption{position:relative;z-index:1}
+.design-preview[data-environment="night"]{background:radial-gradient(circle,#fff9 1px,transparent 2px) 0 0/33px 33px,linear-gradient(145deg,var(--desk-top),var(--desk-bottom))}
+.design-preview[data-environment="candy"]{background:radial-gradient(ellipse at 15% 17%,#fff9,transparent 42%),repeating-linear-gradient(130deg,#fff0 0 16px,#fff3 16px 32px),linear-gradient(145deg,var(--desk-top),var(--desk-bottom))}
+.design-preview[data-environment="desk"]{background:repeating-linear-gradient(4deg,#593f2020 0 1px,transparent 1px 5px),linear-gradient(145deg,var(--desk-bottom),var(--desk-top))}
+.design-preview[data-environment="clouds"]{background:radial-gradient(ellipse at 15% 15%,#fff9,transparent 42%),radial-gradient(ellipse at 85% 80%,#fff9,transparent 42%),linear-gradient(145deg,var(--desk-top),var(--desk-bottom))}
+body[data-personalized="yes"] .glass{background:linear-gradient(180deg,#ffffff44,#ffffff12),var(--chrome-tint,#41394c70)}
+.design-footer .btn.primary{background:#8b6188;color:#fff;border-color:#8b6188}
+.pack-sheet{width:min(850px,94vw);background:linear-gradient(140deg,#fffaf2,#f8e9ed);max-height:92vh}
+.pack-sheet h2{color:#875d82}.pack-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;touch-action:pan-x}
+.pack-tabs button{flex:none;border:1px solid #e0cbda;background:#fffaf6;border-radius:16px;padding:10px 12px;font:inherit;color:#735567}
+.pack-tabs button.on{background:#8b6188;color:#fff;border-color:#8b6188}
+.pack-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:10px 0 16px}
+.pack-art{position:relative;display:flex;align-items:center;flex-direction:column;background:#fffdf9;border:2px solid #ead9e0;border-radius:16px;padding:8px 4px;color:#6b5260;min-height:110px}
+.pack-art img{width:min(100%,96px);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 2px 1px #67424d33);transition:transform .2s}
+.pack-art.on{border-color:#a575a0;background:#f6e4f3}.pack-art.on img{transform:rotate(-5deg) scale(1.05)}
+.pack-art.on::after{content:"✓";position:absolute;right:5px;top:5px;color:white;background:#8b6188;border-radius:50%;width:22px;height:22px;display:grid;place-items:center}
+.pack-count{font-size:14px;color:#785e72}
+.maker-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.maker-option{border:1px solid #dfcedb;background:#fffaf7;color:#72536e;padding:15px;border-radius:15px;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}
+.maker-option img{width:48px;height:48px;object-fit:contain}
+.tadd.pack-add{background:linear-gradient(145deg,#fff2f8,#f6d9ec);color:#775274;border:1px solid #fff9}
+.tadd.pack-add img{width:37px;height:37px;display:block;margin:auto}
+.stick-twinkle{position:fixed;z-index:85;pointer-events:none;color:#fff7b2;text-shadow:0 1px 3px #ab7087;font-size:18px;animation:stickTwinkle .6s ease-out forwards}
+@keyframes stickTwinkle{0%{opacity:0;transform:translate(0,0) scale(.2)}30%{opacity:.95}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(.7)}}
+@media(max-width:720px){.pack-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.design-preset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.design-tabs button{font-size:13px;padding:7px 3px}.design-preset{min-height:74px}}
+@media(max-height:550px){.pack-art{min-height:83px}.pack-art img{width:62px}.design-preview .preview-paper{--pw:clamp(73px,11vw,110px)}}
+@media(prefers-reduced-motion:reduce){.stick-twinkle{display:none}.pack-art img{transition:none}}
+
 </style>
 </head>
 <body>
-<div id="sky"></div>
+<div id="sky"></div><div id="deskCharms" aria-hidden="true"></div>
 <div id="topbar">
   <div class="brand glass"><span class="brand-text"><span id="brandName">Lyzal's</span> <span id="brandTitle">Sticker Book</span></span><small id="ver"></small></div>
   <div class="tb glass">
@@ -484,7 +568,7 @@ body[data-personalized="yes"] .glass{background:linear-gradient(180deg,rgba(255,
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '12.3';
+const APP_VERSION = '13.0';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -662,11 +746,105 @@ const STAR_SVG = c => `<svg viewBox="0 0 40 40"><path d="M20 3l5 10.6 11.6 1.3-8
 /* ---------------- personalized book design ----------------
    One design per local book. The defaults leave v11's aviation look intact.
    The same normalized model drives DOM pages, curl textures and the preview. */
+// Original, locally drawn kawaii illustrations. A single transparent canvas serves
+// as cover art, paper doodles, desk charms and die-cut sticker artwork.
+const CUTE_ART = {
+  bunny:['Bunny','#fff0e6','#f4a1b8'], bear:['Teddy','#c9916d','#f7d9a9'],
+  kitty:['Kitten','#f8d9b9','#e292ab'], puppy:['Puppy','#e6bb86','#a77656'],
+  frog:['Little frog','#a8d78e','#e9f2b5'], fox:['Little fox','#efa160','#fff0db'],
+  strawberry:['Strawberry','#f27e92','#8fc593'], cupcake:['Cupcake','#f2a3bf','#fade94'],
+  icecream:['Ice cream','#b9a1ed','#f7d29a'], mushroom:['Mushroom','#ef8e87','#fff1d5'],
+  cloud:['Happy cloud','#e5f5ff','#a7cce8'], moon:['Sleepy moon','#ffe399','#f1b96d'],
+  star:['Little star','#ffe28c','#f5b85f'], heart:['Sweet heart','#f5a5c7','#ed799f'],
+  rainbow:['Rainbow','#f4a0b8','#a6cfe8'], butterfly:['Butterfly','#c5a9ef','#ffb4c9'],
+  flower:['Daisy','#f5b6d0','#ffe69a'], ocean:['Seashell','#f7c1ae','#e18ea5'],
+  space:['Ringed planet','#c8b2ed','#f8d38d'], plane:['Little plane','#a6d5ed','#f39ca9'],
+  dino:['Baby dinosaur','#a9d68c','#60bca2'], ball:['Football','#ffffff','#7189a0'],
+  bow:['Ribbon bow','#ef9cc4','#d56c9e'], peach:['Peach','#ffc4a0','#a2c993']
+};
+const STICKER_PACKS = {
+  friends:{name:'Pocket pals',items:['bunny','bear','kitty','puppy','frog','fox']},
+  treats:{name:'Sweet shop',items:['strawberry','cupcake','icecream','peach','heart','bow']},
+  garden:{name:'Tiny garden',items:['mushroom','butterfly','flower','frog','bunny','strawberry']},
+  clouds:{name:'Dreamy skies',items:['cloud','moon','star','rainbow','space','plane']},
+  adventures:{name:'Little adventures',items:['plane','dino','ball','ocean','space','fox']}
+};
+function drawCuteArt(key, size = 256) {
+  const a=CUTE_ART[key]; if(!a)return null;
+  const c=tileCanvas(size,size,x=>{
+    x.scale(size/200,size/200);x.lineCap='round';x.lineJoin='round';
+    const ink='#765765', [name,base,accent]=a, blush='#f5a6b7';
+    const ellipse=(cx,cy,rx,ry,fill,stroke=ink,lw=3)=>{x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);x.fillStyle=fill;x.fill();if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke();}};
+    const shape=(points,fill,stroke=ink,lw=3)=>{x.beginPath();for(const p of points){const [k,...v]=p;if(k==='M')x.moveTo(...v);else if(k==='L')x.lineTo(...v);else if(k==='Q')x.quadraticCurveTo(...v);else if(k==='C')x.bezierCurveTo(...v);else x.closePath();}x.fillStyle=fill;x.fill();if(stroke){x.strokeStyle=stroke;x.lineWidth=lw;x.stroke();}};
+    const stroke=(points,color=ink,lw=3)=>{x.beginPath();for(const [k,...v] of points){if(k==='M')x.moveTo(...v);else if(k==='L')x.lineTo(...v);else if(k==='Q')x.quadraticCurveTo(...v);else if(k==='C')x.bezierCurveTo(...v);}x.strokeStyle=color;x.lineWidth=lw;x.stroke();};
+    const star=(cx,cy,r,fill)=>{const p=[];for(let i=0;i<10;i++){const ang=-Math.PI/2+i*Math.PI/5,d=i%2?r*.48:r;p.push([i?'L':'M',cx+Math.cos(ang)*d,cy+Math.sin(ang)*d]);}p.push(['Z']);shape(p,fill,ink,2.6);};
+    const face=(cx,cy,scale=1,sleep=false)=>{ellipse(cx-23*scale,cy+9*scale,8*scale,4.5*scale,blush,null);ellipse(cx+23*scale,cy+9*scale,8*scale,4.5*scale,blush,null);for(const off of [-15,15]){if(sleep)stroke([['M',cx+(off-5)*scale,cy],['Q',cx+off*scale,cy+6*scale,cx+(off+5)*scale,cy]],ink,2.5*scale);else{ellipse(cx+off*scale,cy-1*scale,3.7*scale,5*scale,ink,null);ellipse(cx+(off-1)*scale,cy-3*scale,1.2*scale,1.6*scale,'#fff',null);}}stroke([['M',cx-5*scale,cy+7*scale],['Q',cx,cy+12*scale,cx+5*scale,cy+7*scale]],ink,2.3*scale);};
+    const heart=(cx,cy,s,color)=>shape([['M',cx,cy+s*.86],['C',cx-s*1.65,cy-s*.10,cx-s*.9,cy-s*1.25,cx,cy-s*.5],['C',cx+s*.9,cy-s*1.25,cx+s*1.65,cy-s*.10,cx,cy+s*.86],['Z']],color,ink,3);
+    const shine=(cx,cy,rx,ry)=>ellipse(cx,cy,rx,ry,'rgba(255,255,255,.57)',null);
+    if(['bunny','bear','kitty','puppy','fox','frog'].includes(key)){
+      if(key==='bunny'){ellipse(72,49,22,38,base);ellipse(128,49,22,38,base);ellipse(72,47,10,25,accent,null);ellipse(128,47,10,25,accent,null);}
+      else if(key==='bear'){ellipse(48,67,26,26,base);ellipse(152,67,26,26,base);ellipse(48,67,13,13,accent,null);ellipse(152,67,13,13,accent,null);}
+      else if(key==='frog'){ellipse(60,68,26,30,base);ellipse(140,68,26,30,base);ellipse(60,68,13,12,'#fff9e8',null);ellipse(140,68,13,12,'#fff9e8',null);}
+      else if(key==='puppy'){ellipse(37,95,22,40,accent);ellipse(163,95,22,40,accent);}
+      else {shape([['M',40,100],['L',38,31],['Q',72,42,87,69],['Z']],base);shape([['M',160,100],['L',162,31],['Q',128,42,113,69],['Z']],base);shape([['M',48,51],['L',53,76],['L',75,70],['Z']],accent,null);shape([['M',152,51],['L',147,76],['L',125,70],['Z']],accent,null);}
+      ellipse(100,116,70,53,base);shine(75,87,19,7);
+      if(key==='fox'||key==='bear'||key==='puppy'){ellipse(100,136,33,23,'#fff0db',null);ellipse(100,119,6,4,ink,null);}
+      face(100,116,1.18);if(key==='kitty'){for(const y of [123,131]){stroke([['M',45,y],['L',30,y-3]],ink,1.8);stroke([['M',155,y],['L',170,y-3]],ink,1.8);}}
+      if(key==='bunny'||key==='kitty')heart(143,153,13,accent);
+    }else if(key==='heart'){
+      heart(100,100,73,base);shine(66,65,15,9);face(100,103,1.15);
+    }else if(key==='star'){star(100,99,83,base);shine(84,63,12,7);face(100,105,1.06);
+    }else if(key==='moon'){
+      shape([['M',131,23],['C',80,18,34,46,30,106],['C',26,164,88,191,141,162],['Q',164,149,169,124],['C',96,154,66,75,131,23],['Z']],base);face(74,124,.75,true);star(151,52,17,'#f6cde1');
+    }else if(key==='cloud'){
+      shape([['M',44,149],['C',4,145,7,91,42,83],['C',39,40,99,24,116,66],['C',157,44,193,76,180,112],['C',199,150,151,161,44,149],['Z']],base);shine(63,75,18,9);face(100,114,1.13);
+    }else if(key==='rainbow'){
+      const colors=['#ef9bb3','#ffd58e','#ffe7a7','#a7d8ab','#a8d1ec','#c9b4e9'];colors.forEach((col,i)=>{x.beginPath();x.arc(100,132,73-i*11,Math.PI,2*Math.PI);x.strokeStyle=col;x.lineWidth=13;x.stroke();});
+      for(const p of [35,165]){ellipse(p,137,25,17,'#f9faff',ink,2);ellipse(p-10,132,13,12,'#f9faff',null);ellipse(p+10,130,15,14,'#f9faff',null);face(p,138,.43);}
+    }else if(key==='strawberry'){
+      shape([['M',100,175],['C',60,162,17,112,34,66],['C',42,32,86,45,100,59],['C',117,41,157,31,168,66],['C',184,112,140,162,100,175],['Z']],base);
+      shape([['M',56,45],['Q',82,45,98,27],['L',105,15],['L',111,38],['Q',136,23,144,49],['L',123,66],['L',100,50],['L',75,66],['Z']],accent);
+      for(const [px,py] of [[55,84],[84,75],[135,79],[150,104],[64,130],[91,150],[124,137]])ellipse(px,py,2.7,4.5,'#fff1bb',null);face(100,108,1);
+    }else if(key==='peach'){
+      shape([['M',100,176],['C',32,173,13,111,40,69],['C',58,40,89,53,100,65],['C',129,37,168,52,176,92],['C',185,142,143,177,100,176],['Z']],base);
+      shape([['M',100,58],['Q',114,12,153,26],['Q',146,58,100,58],['Z']],accent);shine(58,85,12,8);face(100,116,1);
+    }else if(key==='cupcake'||key==='icecream'){
+      if(key==='cupcake'){shape([['M',46,103],['L',59,171],['Q',100,185,141,171],['L',154,103],['Z']],accent);for(let i=0;i<5;i++)stroke([['M',60+i*20,121],['L',68+i*15,160]],'#dba46e',2);
+        shape([['M',43,112],['C',10,89,50,66,67,67],['C',43,34,110,22,119,56],['C',154,49,177,85,158,112],['Q',100,131,43,112],['Z']],base);ellipse(112,30,13,13,'#f18698');face(100,88,.85);}
+      else{shape([['M',53,106],['L',97,181],['Q',102,188,107,181],['L',147,106],['Z']],accent);for(let i=0;i<3;i++)stroke([['M',67+i*11,124],['L',122+i*5,125+i*13]],'#dba46e',2);ellipse(100,76,59,51,base);for(let j=0;j<4;j++)ellipse(56+j*29,108,20,15,base,null);face(100,79,.9);}
+    }else if(key==='mushroom'){
+      shape([['M',79,99],['L',70,160],['Q',100,188,130,160],['L',120,99],['Z']],accent);face(100,147,.72);
+      shape([['M',18,106],['C',16,9,184,9,182,106],['Q',100,131,18,106],['Z']],base);for(const [px,py,r] of [[67,59,12],[111,42,9],[146,77,13],[93,93,7]])ellipse(px,py,r,r,'#fff4dc',null);
+    }else if(key==='flower'){
+      for(let i=0;i<7;i++){const a=i*Math.PI*2/7;ellipse(100+49*Math.cos(a),100+49*Math.sin(a),26,27,base);}ellipse(100,100,39,39,accent);face(100,101,.77);
+    }else if(key==='butterfly'){
+      for(const z of [-1,1]){shape([['M',100,108],['C',100+z*10,24,100+z*78,9,100+z*77,69],['Q',100+z*64,100,100,108],['Z']],base);shape([['M',100,105],['C',100+z*72,86,100+z*95,169,100+z*43,170],['Q',100+z*6,157,100,105],['Z']],accent);ellipse(100+z*40,62,13,19,'#fce6fd',null);}
+      ellipse(100,106,13,46,'#a986d2');stroke([['M',95,61],['Q',78,30,69,39]],ink);stroke([['M',105,61],['Q',122,30,131,39]],ink);face(100,91,.45);
+    }else if(key==='ocean'){
+      shape([['M',80,170],['C',55,157,18,123,25,84],['C',7,52,49,33,69,50],['C',75,20,123,22,130,50],['C',150,33,192,52,175,84],['C',182,123,145,157,120,170],['Z']],base);
+      for(const px of [46,73,100,127,154])stroke([['M',100,155],['Q',px,104,px,68]],accent,3);face(100,119,.93);
+    }else if(key==='space'){
+      x.save();x.translate(100,101);x.rotate(-.34);ellipse(0,7,91,26,accent);ellipse(0,7,58,14,'#f8e7bc',null);ellipse(0,0,61,61,base);ellipse(-20,-19,13,9,'#ab92df',null);ellipse(20,18,9,7,'#ab92df',null);
+      stroke([['M',-86,7],['Q',0,52,86,7]],accent,12);x.restore();face(100,91,.9);star(163,31,13,'#ffdc81');
+    }else if(key==='plane'){
+      shape([['M',19,109],['L',29,83],['L',62,83],['L',51,55],['Q',60,48,69,58],['L',103,83],['Q',174,74,183,104],['Q',196,132,105,135],['L',76,159],['L',54,155],['L',70,132],['Q',35,137,19,109],['Z']],base);
+      shape([['M',84,111],['L',117,60],['L',134,63],['L',115,114],['Z']],accent);ellipse(150,100,16,9,'#f9fcff',ink,2);for(let i=0;i<3;i++)ellipse(82+i*19,108,5,7,'#fff',ink,1.8);face(154,119,.48);
+    }else if(key==='dino'){
+      shape([['M',31,149],['Q',33,119,64,118],['L',73,71],['Q',90,23,140,39],['Q',181,53,170,97],['Q',161,120,133,115],['L',145,158],['L',117,173],['L',95,158],['L',66,173],['L',47,164],['Z']],base);
+      for(const [px,py] of [[69,85],[76,63],[94,43]])shape([['M',px,py],['L',px-18,py-9],['L',px+4,py-19],['Z']],accent);face(137,78,.72);
+    }else if(key==='ball'){
+      ellipse(100,100,73,73,base);star(100,99,26,accent);for(let i=0;i<5;i++){const ang=-Math.PI/2+i*Math.PI*2/5;stroke([['M',100+Math.cos(ang)*23,100+Math.sin(ang)*23],['L',100+Math.cos(ang)*70,100+Math.sin(ang)*70]],accent,4);}face(100,137,.68);
+    }else if(key==='bow'){
+      shape([['M',99,95],['C',-7,13,9,152,84,110],['L',55,171],['L',86,157],['L',100,108],['L',114,157],['L',145,171],['L',116,110],['C',191,152,207,13,101,95],['Z']],base);ellipse(100,99,23,21,accent);shine(92,90,9,5);
+    }
+  });return c;
+}
+
 const BASE_DESIGN = Object.freeze({
   preset: 'aviation', cover: '#22426a', trim: '#ffd96a', paper: '#f8f0de', desk: '#5fa8de',
   layout: 'ticket', material: 'leather', coverPattern: 'plain', paperPattern: 'varied',
   paperTone: 'mixed', grain: 'textured', motif: 'plane', decorations: 'both', font: 'hand',
-  environment: 'sky', photo: ''
+  environment: 'sky', photo: '', binding:'elastic', pageMotif:'match', tapeStyle:'mixed', pageFrame:'none', pageAccent:'#b49cce', pageNumbers:'show', deskDecor:'auto', celebration:'gentle'
 });
 const DESIGN_PRESETS = {
   aviation: {name:'Little Pilot', icon:'✈️', cover:'#22426a', trim:'#ffd96a', paper:'#f8f0de', desk:'#5fa8de', motif:'plane', layout:'ticket', material:'leather', coverPattern:'plain', paperPattern:'varied', paperTone:'mixed', environment:'sky'},
@@ -677,19 +855,34 @@ const DESIGN_PRESETS = {
   rainbow: {name:'Rainbow Dreams', icon:'🌈', cover:'#8973b6', trim:'#ffe28a', paper:'#fff7e8', desk:'#b4a5d9', motif:'rainbow', layout:'minimal', material:'satin', coverPattern:'dots', paperPattern:'lines', paperTone:'uniform', environment:'soft'},
   sports: {name:'Match Day', icon:'⚽', cover:'#b33342', trim:'#f5dd9a', paper:'#faf5e9', desk:'#9cae96', motif:'ball', layout:'label', material:'leather', coverPattern:'stripes', paperPattern:'grid', paperTone:'uniform', environment:'desk'},
   classic: {name:'Classic Journal', icon:'⭐', cover:'#704b37', trim:'#dbb77c', paper:'#f8e9cf', desk:'#b79673', motif:'star', layout:'minimal', material:'linen', coverPattern:'plain', paperPattern:'lines', paperTone:'mixed', environment:'desk'},
+  bunny: {name:'Bunny Picnic',icon:'🐰',cover:'#e8a9bf',trim:'#fff0d0',paper:'#fff7ef',desk:'#edc7d6',motif:'bunny',layout:'patch',material:'velvet',coverPattern:'hearts',paperPattern:'hearts',paperTone:'uniform',environment:'soft',binding:'ribbon',pageAccent:'#d6a2ba',tapeStyle:'gingham',pageFrame:'rounded'},
+  teddy: {name:'Teddy Day',icon:'🧸',cover:'#bd906e',trim:'#fae1b4',paper:'#fff6e8',desk:'#c9ad91',motif:'bear',layout:'patch',material:'linen',coverPattern:'gingham',paperPattern:'confetti',paperTone:'uniform',environment:'desk',binding:'ribbon',pageAccent:'#c2a17b',tapeStyle:'gingham'},
+  kitty: {name:'Kitty Café',icon:'🐱',cover:'#c6a4d8',trim:'#ffe5b2',paper:'#fcf4ff',desk:'#c8b7e4',motif:'kitty',layout:'patch',material:'velvet',coverPattern:'hearts',paperPattern:'stars',paperTone:'uniform',environment:'soft',binding:'ribbon',pageAccent:'#bba0da',tapeStyle:'dots'},
+  sweets: {name:'Sweet Shop',icon:'🧁',cover:'#f0a0aa',trim:'#ffefb1',paper:'#fff4e3',desk:'#f4c8b8',motif:'cupcake',layout:'label',material:'satin',coverPattern:'gingham',paperPattern:'confetti',paperTone:'uniform',environment:'candy',binding:'ribbon',pageAccent:'#e5a6ad',tapeStyle:'hearts'},
+  cloud: {name:'Cloud Nine',icon:'☁️',cover:'#93bfdc',trim:'#faf5e5',paper:'#f3faff',desk:'#a8cfe3',motif:'cloud',layout:'patch',material:'velvet',coverPattern:'stars',paperPattern:'stars',paperTone:'uniform',environment:'clouds',binding:'stitch',pageAccent:'#9abacf',tapeStyle:'dots'},
+  forest: {name:'Forest Friends',icon:'🦊',cover:'#9baa83',trim:'#f6d3a5',paper:'#fff8e8',desk:'#b1c3a2',motif:'fox',layout:'patch',material:'linen',coverPattern:'confetti',paperPattern:'flowers',paperTone:'uniform',environment:'desk',binding:'ribbon',pageAccent:'#9fb78d',tapeStyle:'gingham'},
+  hearts: {name:'Happy Hearts',icon:'💗',cover:'#d77eaa',trim:'#ffe0e8',paper:'#fff4f7',desk:'#f2c0d5',motif:'heart',layout:'patch',material:'metallic',coverPattern:'hearts',paperPattern:'hearts',paperTone:'uniform',environment:'candy',binding:'ribbon',pageAccent:'#dc9eb9',pageFrame:'double',tapeStyle:'hearts'},
+  butterfly: {name:'Butterfly Meadow',icon:'🦋',cover:'#a6a3da',trim:'#f4d4e7',paper:'#f8f5ff',desk:'#cec0e6',motif:'butterfly',layout:'patch',material:'satin',coverPattern:'flowers',paperPattern:'flowers',paperTone:'uniform',environment:'soft',binding:'stitch',pageAccent:'#b8a6d8',tapeStyle:'dots'},
   blank: {name:'Blank Canvas', icon:'✨', cover:'#52a4c2', trim:'#e7d79e', paper:'#fffdf6', desk:'#b1cbda', motif:'none', layout:'minimal', material:'smooth', coverPattern:'plain', paperPattern:'blank', paperTone:'uniform', environment:'soft', decorations:'none'}
 };
 const DESIGN_OPTIONS = {
-  layout:[['ticket','Ticket'],['label','Nameplate'],['minimal','Minimal']],
-  material:[['leather','Leather'],['linen','Linen'],['satin','Glossy'],['smooth','Smooth']],
-  coverPattern:[['plain','Plain'],['dots','Dots'],['stripes','Stripes'],['stars','Stars'],['checks','Checks']],
-  paperPattern:[['varied','Varied'],['blank','Plain'],['dots','Dots'],['lines','Lined'],['grid','Grid'],['map','Map']],
+  layout:[['ticket','Ticket'],['label','Nameplate'],['minimal','Minimal'],['patch','Scalloped patch']],
+  material:[['leather','Leather'],['linen','Linen'],['satin','Glossy'],['smooth','Smooth'],['velvet','Soft velvet'],['metallic','Pearl shimmer']],
+  coverPattern:[['plain','Plain'],['dots','Dots'],['stripes','Stripes'],['stars','Stars'],['checks','Checks'],['hearts','Hearts'],['gingham','Gingham'],['confetti','Confetti'],['flowers','Flowers']],
+  paperPattern:[['varied','Varied'],['blank','Plain'],['dots','Dots'],['lines','Lined'],['grid','Grid'],['map','Map'],['hearts','Hearts'],['stars','Stars'],['confetti','Confetti'],['gingham','Gingham'],['waves','Waves'],['flowers','Flowers']],
   paperTone:[['mixed','Mixed paper'],['uniform','One color']],
   grain:[['textured','Paper grain'],['smooth','Smooth']],
-  motif:[['plane','✈️ Planes'],['ocean','🐚 Ocean'],['space','🚀 Space'],['dino','🦕 Dinosaurs'],['flower','🌸 Flowers'],['rainbow','🌈 Rainbows'],['ball','⚽ Football'],['star','⭐ Stars'],['none','None']],
+  motif:[['plane','✈️ Planes'],['ocean','🐚 Ocean'],['space','🚀 Space'],['dino','🦕 Dinosaurs'],['flower','🌸 Flowers'],['rainbow','🌈 Rainbows'],['ball','⚽ Football'],['star','⭐ Stars'],...['bunny','bear','kitty','puppy','frog','fox','strawberry','cupcake','icecream','mushroom','cloud','moon','heart','butterfly','bow','peach'].map(k=>[k,CUTE_ART[k][0]]),['none','None']],
   decorations:[['both','Tape & doodles'],['tape','Tape only'],['doodles','Doodles only'],['none','Clean pages']],
   font:[['hand','Handwritten'],['round','Rounded'],['classic','Classic']],
-  environment:[['sky','Sky'],['desk','Craft desk'],['soft','Soft colors'],['night','Night sky']]
+  environment:[['sky','Sky'],['desk','Craft desk'],['soft','Soft colors'],['night','Night sky'],['candy','Candy clouds'],['clouds','Cotton skies']],
+  binding:[['elastic','Elastic band'],['ribbon','Ribbon bow'],['stitch','Stitch only'],['none','No binding']],
+  pageMotif:[['match','Match cover'],...Object.keys(CUTE_ART).map(k=>[k,CUTE_ART[k][0]]),['none','None']],
+  tapeStyle:[['mixed','Assorted'],['stripes','Stripes'],['dots','Polka dots'],['gingham','Gingham'],['hearts','Hearts'],['plain','Solid']],
+  pageFrame:[['none','None'],['rounded','Rounded'],['double','Double line'],['dashed','Stitched']],
+  pageNumbers:[['show','Show'],['hide','Hide']],
+  deskDecor:[['auto','Match theme'],['charms','Floating charms'],['stationery','Stationery'],['none','None']],
+  celebration:[['gentle','Tiny sparkles'],['off','Off']]
 };
 const MOTIF_EMOJI = {plane:'✈️',ocean:'🐚',space:'🚀',dino:'🦕',flower:'🌸',rainbow:'🌈',ball:'⚽',star:'⭐'};
 const BOOK_FONTS = {hand:"'Caveat',cursive",round:"'Fredoka',system-ui,sans-serif",classic:"Georgia,serif"};
@@ -697,7 +890,7 @@ function normalizeDesign(raw) {
   const d = {...BASE_DESIGN};
   if (!raw || typeof raw !== 'object') return d;
   if (Object.prototype.hasOwnProperty.call(DESIGN_PRESETS,raw.preset)) d.preset = raw.preset; else d.preset = 'custom';
-  for (const k of ['cover','trim','paper','desk']) if (typeof raw[k] === 'string' && /^#[\da-f]{6}$/i.test(raw[k])) d[k] = raw[k].toLowerCase();
+  for (const k of ['cover','trim','paper','desk','pageAccent']) if (typeof raw[k] === 'string' && /^#[\da-f]{6}$/i.test(raw[k])) d[k] = raw[k].toLowerCase();
   for (const k in DESIGN_OPTIONS) if (DESIGN_OPTIONS[k].some(([key])=>key===raw[k])) d[k]=raw[k];
   // Only images made by the local photo picker may be used in the cover markup.
   if (typeof raw.photo==='string' && raw.photo.length<350000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(raw.photo)) d.photo=raw.photo;
@@ -724,24 +917,24 @@ function designVariables(d) {
     '--cover-color':d.cover, '--cover-light':blendColor(d.cover,'#ffffff',.20), '--cover-dark':blendColor(d.cover,'#000000',.33),
     '--trim-color':d.trim, '--paper-color':d.paper, '--desk-top':d.environment==='night'?blendColor(d.desk,'#000000',.23):d.desk,
     '--desk-bottom':d.environment==='night'?blendColor(d.desk,'#ffffff',.22):blendColor(d.desk,'#ffffff',.68),
-    '--book-font':BOOK_FONTS[d.font], '--cover-header-ink':colorInk(d.cover),
+    '--chrome-tint':blendColor(d.desk,'#3b2946',.64)+'bb', '--book-font':BOOK_FONTS[d.font], '--cover-header-ink':colorInk(d.cover),
     '--cover-accent-ink':blendColor(d.cover,'#000000',.26)
   };
 }
 function applyVariables(el,d) { for (const [k,v] of Object.entries(designVariables(d))) el.style.setProperty(k,v); }
 function applyBookDesign() {
-  if (!state.design) { delete document.body.dataset.personalized; delete document.body.dataset.desk; for(const k in designVariables(BASE_DESIGN))document.body.style.removeProperty(k);return; }
+  if (!state.design) { delete document.body.dataset.personalized; delete document.body.dataset.desk; for(const k in designVariables(BASE_DESIGN))document.body.style.removeProperty(k);renderDeskCharms(BASE_DESIGN,false);return; }
   const d=bookDesign();
   document.body.dataset.personalized='yes';
   document.body.dataset.desk=d.environment;
-  applyVariables(document.body,d);
+  applyVariables(document.body,d);renderDeskCharms(d,true);
 }
 // Canvas assets are also used by the WebGL texture baker; no network or icon downloads.
 const DESIGN_ART = new Map();
 function motifArt(motif) {
-  if (!MOTIF_EMOJI[motif]) return null;
+  if (!CUTE_ART[motif] && !MOTIF_EMOJI[motif]) return null;
   if (!DESIGN_ART.has(motif)) {
-    const c=tileCanvas(144,144,x=>{
+    const c=drawCuteArt(motif,192)||tileCanvas(144,144,x=>{
       x.font='106px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
       x.textAlign='center'; x.textBaseline='middle'; x.fillText(MOTIF_EMOJI[motif],72,76);
     });
@@ -750,13 +943,74 @@ function motifArt(motif) {
   return DESIGN_ART.get(motif);
 }
 const TAPE_CACHE=new Map();
+const PAPER_KEYS=['paper','paperPattern','paperTone','grain','decorations','pageMotif','tapeStyle','pageFrame','pageAccent','pageNumbers'];
+const EXTRA_PATTERNS=['hearts','stars','confetti','gingham','waves','flowers'];
+function normalizePageOverride(raw) {
+  if(!raw||typeof raw!=='object')return {};
+  const out={};
+  for(const k of PAPER_KEYS){
+    if(['paper','pageAccent'].includes(k)){if(typeof raw[k]==='string'&&/^#[\da-f]{6}$/i.test(raw[k]))out[k]=raw[k].toLowerCase();}
+    else if(DESIGN_OPTIONS[k]?.some(([v])=>v===raw[k]))out[k]=raw[k];
+  }return out;
+}
+function pageDesign(id, base=bookDesign(), overrides=state.pageDesigns) {
+  const patch=overrides?.[id];return patch?{...base,...patch}:base;
+}
+const PATTERN_CACHE=new Map();
+function craftPattern(kind, color) {
+  if(!EXTRA_PATTERNS.includes(kind))return null;
+  const key=kind+color;if(PATTERN_CACHE.has(key))return PATTERN_CACHE.get(key);
+  if(PATTERN_CACHE.size>=80)PATTERN_CACHE.clear();
+  const c=tileCanvas(96,96,x=>{
+    x.fillStyle=color;x.strokeStyle=color;x.lineCap='round';x.lineJoin='round';
+    const dot=(a,b,r)=>{x.beginPath();x.arc(a,b,r,0,Math.PI*2);x.fill();};
+    const heart=(a,b)=>{x.beginPath();x.moveTo(a,b+7);x.bezierCurveTo(a-18,b-4,a-8,b-15,a,b-6);x.bezierCurveTo(a+8,b-15,a+18,b-4,a,b+7);x.fill();};
+    const star=(a,b)=>{x.beginPath();for(let i=0;i<10;i++){const ang=-Math.PI/2+i*Math.PI/5,r=i%2?4:11;x.lineTo(a+Math.cos(ang)*r,b+Math.sin(ang)*r);}x.closePath();x.fill();};
+    if(kind==='gingham'){x.globalAlpha=.5;x.fillRect(0,0,48,96);x.fillRect(0,0,96,48);}
+    else if(kind==='hearts'){heart(24,24);heart(72,72);}
+    else if(kind==='stars'){star(24,24);star(72,72);dot(72,24,2);dot(24,72,2);}
+    else if(kind==='confetti'){for(const [a,b,r] of [[14,19,4],[67,22,3],[42,59,4],[81,80,2]])dot(a,b,r);x.lineWidth=3;for(const [a,b] of [[26,84],[82,45],[46,15]]){x.beginPath();x.moveTo(a-4,b-4);x.lineTo(a+4,b+4);x.stroke();}}
+    else if(kind==='waves'){x.lineWidth=4;for(const b of [24,72]){x.beginPath();x.moveTo(0,b);x.bezierCurveTo(16,b-17,32,b-17,48,b);x.bezierCurveTo(64,b+17,80,b+17,96,b);x.stroke();}}
+    else if(kind==='flowers'){for(const [a,b] of [[24,24],[72,72]]){for(let i=0;i<5;i++){const ang=i*Math.PI*2/5;dot(a+Math.cos(ang)*7,b+Math.sin(ang)*7,5);}x.clearRect(a-2,b-2,4,4);}}
+  });
+  const result={canvas:c,url:c.toDataURL()};PATTERN_CACHE.set(key,result);return result;
+}
+function paperFrameHTML(d) {
+  return d.pageFrame==='none'?'':'<div class="paper-frame '+d.pageFrame+'" style="--frame-ink:'+d.pageAccent+'"></div>';
+}
+function pageTextureExtras(x,d,sp,W,H) {
+  const pattern=craftPattern(sp.pat,d.pageAccent);
+  if(pattern){const ix=W*.07,iy=H*.06,iw=W*.86,ih=H*.88,sz=W*.16;
+    x.save();x.beginPath();x.rect(ix,iy,iw,ih);x.clip();x.globalAlpha=.20;
+    for(let y=iy;y<iy+ih;y+=sz)for(let a=ix;a<ix+iw;a+=sz)x.drawImage(pattern.canvas,a,y,sz,sz);x.restore();}
+  if(d.pageFrame!=='none'){x.save();x.globalAlpha=.56;x.strokeStyle=d.pageAccent;x.lineWidth=Math.max(1,W*.004);
+    if(d.pageFrame==='dashed')x.setLineDash([W*.013,W*.009]);
+    const frame=inset=>{const bx=W*inset,by=H*inset,bw=W-2*bx,bh=H-2*by;x.beginPath();if(x.roundRect)x.roundRect(bx,by,bw,bh,W*.035);else x.rect(bx,by,bw,bh);x.stroke();};
+    frame(.035);if(d.pageFrame==='double')frame(.049);x.restore();}
+}
+function deskSceneHTML(d, enabled=true) {
+  if(!enabled||d.deskDecor==='none')return '';
+  const stationery=d.deskDecor==='stationery'||(d.deskDecor==='auto'&&d.environment==='desk');
+  if(stationery)return '<div class="desk-pencil"></div><div class="desk-tape"></div><div class="desk-paperclip"></div>';
+  const motifs=[d.motif==='none'?'star':d.motif,'star','heart','cloud'];
+  return motifs.map((m,i)=>{const a=motifArt(m);return a?'<img class="desk-charm charm-'+i+'" alt="" src="'+a.url+'">':'';}).join('');
+}
+function renderDeskCharms(d, enabled) {
+  const el=$('#deskCharms');if(el)el.innerHTML=deskSceneHTML(d,enabled);
+}
+
 function designTape(d,i) {
-  if (d===BASE_DESIGN || (d.preset==='aviation' && d.cover===BASE_DESIGN.cover && d.trim===BASE_DESIGN.trim)) return {canvas:WASHI_TILES[i],url:WASHI_URL[i]};
-  const k=d.cover+d.trim+i;
+  if (d.tapeStyle==='mixed' && (d===BASE_DESIGN || (d.preset==='aviation' && d.cover===BASE_DESIGN.cover && d.trim===BASE_DESIGN.trim))) return {canvas:WASHI_TILES[i],url:WASHI_URL[i]};
+  const k=d.cover+d.trim+d.tapeStyle+i;
   if (!TAPE_CACHE.has(k)) {
     if (TAPE_CACHE.size>48) TAPE_CACHE.clear();
     const light=blendColor(i%2?d.trim:d.cover,'#ffffff',.55), dark=blendColor(i%2?d.cover:d.trim,'#ffffff',.17);
-    const c=i%3===0?diagTile(dark,light,6,i%2===0):i%3===1?dotTile(light,dark,12,2.3):diagTile(light,dark,4,false);
+    let c;
+    if(d.tapeStyle==='gingham'||d.tapeStyle==='hearts'){const a=craftPattern(d.tapeStyle,dark);c=tileCanvas(24,24,x=>{x.fillStyle=light;x.fillRect(0,0,24,24);x.drawImage(a.canvas,0,0,24,24);});}
+    else if(d.tapeStyle==='plain')c=tileCanvas(18,18,x=>{x.fillStyle=light;x.fillRect(0,0,18,18);});
+    else if(d.tapeStyle==='dots')c=dotTile(light,dark,12,2.4);
+    else if(d.tapeStyle==='stripes')c=diagTile(light,dark,5,false);
+    else c=i%3===0?diagTile(dark,light,6,i%2===0):i%3===1?dotTile(light,dark,12,2.3):diagTile(light,dark,4,false);
     TAPE_CACHE.set(k,{canvas:c,url:c.toDataURL('image/png')});
   }
   return TAPE_CACHE.get(k);
@@ -765,11 +1019,18 @@ function designPaperColor(d,kind) {
   if (d===BASE_DESIGN) return kind==='kraft'?'#e8d3ae':'#f8f0de';
   return kind==='kraft'&&d.paperTone==='mixed'?blendColor(d.paper,'#bd9260',.30):d.paper;
 }
+function pagePatternInk(d,kind) {
+  const defaults={dots:'rgba(120,90,60,.22)',lines:'rgba(100,135,170,.20)',grid:'rgba(100,135,170,.13)'};
+  if(d.pageAccent===BASE_DESIGN.pageAccent)return defaults[kind];
+  const a=kind==='grid'?.16:.25,c=d.pageAccent;return 'rgba('+[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)).join(',')+','+a+')';
+}
 function paperHTML(sp,d) {
-  return '<div class="paper '+sp.paper+' '+sp.pat+'" style="background:'+(d.grain==='textured'?'var(--noise),':'')+sp.color+'"></div>';
+  const extra=craftPattern(sp.pat,d.pageAccent);
+  const inks=';--dot-ink:'+pagePatternInk(d,'dots')+';--line-ink:'+pagePatternInk(d,'lines')+';--grid-ink:'+pagePatternInk(d,'grid');
+  return '<div class="paper '+sp.paper+' '+sp.pat+'" style="background:'+(d.grain==='textured'?'var(--noise),':'')+sp.color+inks+'">'+(extra?'<div class="paper-extra" style="background-image:url('+extra.url+')"></div>':'')+'</div>'+paperFrameHTML(d);
 }
 function coverAttributes(d) {
-  return 'data-cover-layout="'+d.layout+'" data-material="'+d.material+'"';
+  return 'data-cover-layout="'+d.layout+'" data-material="'+d.material+'" data-binding="'+d.binding+'"';
 }
 function coverEmblem(d) {
   if (d.photo) return '<div class="cover-emblem photo"><img src="'+d.photo+'" alt=""></div>';
@@ -787,40 +1048,56 @@ function coverBackEmblem(d) {
 function openDesignStudio() {
   if (turn || gest || sdrag || lastDrag || makerBusy || batch) { toast('Finish your current action first'); return; }
   setEditText(false); sfx.init(); sfx.tap();
-  let draft={...bookDesign()}, texts={...(state.texts||{})}, photoJob=0, applying=false;
-  const option=(k)=>'<div class="design-options">'+DESIGN_OPTIONS[k].map(([v,label])=>'<button class="design-choice" data-key="'+k+'" data-choice="'+v+'" type="button">'+label+'</button>').join('')+'</div>';
+  let draft={...bookDesign()}, texts={...(state.texts||{})}, photoJob=0, applying=false, pageScope='all', activeTab='themes';
+  let draftPages=Object.fromEntries(Object.entries(state.pageDesigns||{}).map(([id,p])=>[id,{...p}]));
+  const pageIds=state.leaves.flatMap(l=>[l.f,l.b]).filter(id=>/^p\d+$/.test(id));
+  const visible=[state.leaves[state.p]?.f,state.leaves[state.p-1]?.b];const currentPage=visible.find(id=>pageIds.includes(id))||pageIds[0]||'p1';
+  const scoped=()=>pageScope==='all'?draft:pageDesign(pageScope,draft,draftPages);
+  const changeDesign=(key,value)=>{
+    if(PAPER_KEYS.includes(key)&&pageScope!=='all'&&activeTab==='paper')draftPages[pageScope]={...(draftPages[pageScope]||{}),[key]:value};
+    else {draft[key]=value;draft.preset='custom';}
+  };
+  const option=(k)=>'<div class="design-options">'+DESIGN_OPTIONS[k].map(([v,label])=>{const a=['motif','pageMotif'].includes(k)&&CUTE_ART[v]?motifArt(v):null;return '<button class="design-choice" data-key="'+k+'" data-choice="'+v+'" type="button">'+(a?'<img src="'+a.url+'" alt="">':'')+label+'</button>';}).join('')+'</div>';
   const group=(label,html)=>'<div class="design-group"><label>'+label+'</label>'+html+'</div>';
   const textInput=(key,label,max=40)=>'<div class="design-group"><label for="design-'+key+'">'+label+'</label><input id="design-'+key+'" type="text" autocomplete="off" maxlength="'+max+'" data-book-text="'+key+'" value="'+esc(texts[key]??defaultBookText(key,draft))+'"></div>';
   const color=(k,label)=>'<label class="design-color"><input type="color" data-color="'+k+'" value="'+draft[k]+'"><span>'+label+'</span></label>';
-  const presets=Object.entries(DESIGN_PRESETS).map(([key,p])=>'<button type="button" class="design-preset" data-preset="'+key+'"><span style="--sw:'+p.cover+'">'+p.icon+'</span>'+p.name+'</button>').join('');
+  const presets=Object.entries(DESIGN_PRESETS).map(([key,p])=>{const a=motifArt(p.motif);return '<button type="button" class="design-preset" data-preset="'+key+'"><span style="--sw:'+p.cover+'">'+(a?'<img src="'+a.url+'" alt="">':p.icon)+'</span>'+p.name+'</button>';}).join('');
   const sh=openModal('<div class="sheet design-sheet" role="dialog" aria-modal="true" aria-label="Design my book">'+
     '<div class="design-header"><h2>Design my book</h2><button type="button" class="close-design" aria-label="Cancel changes">×</button></div>'+
-    '<div class="design-body"><div class="design-preview"><span class="live-preview-tag">Live preview</span><div class="design-mini" aria-label="Front cover preview"></div><div class="preview-paper" aria-label="Paper preview"></div></div>'+
-    '<div class="design-controls"><div class="design-tabs" role="tablist"><button role="tab" data-tab="cover" class="on" aria-selected="true">Cover</button><button role="tab" data-tab="paper" aria-selected="false">Pages</button><button role="tab" data-tab="desk" aria-selected="false">Desk</button></div>'+
-    '<section class="design-section on" data-section="cover">'+group('Choose a style','<div class="design-preset-grid">'+presets+'</div>')+
-    textInput('coverName','Name on the cover',32)+textInput('coverTitle','Book title',32)+
+    '<div class="design-body"><div class="design-preview" data-active="themes"><div class="preview-desk-charms" aria-hidden="true"></div><span class="live-preview-tag">Live preview</span><div class="design-mini" aria-label="Front cover preview"></div><div class="preview-paper" aria-label="Paper preview"></div><div class="preview-paper-caption"></div></div>'+
+    '<div class="design-controls"><div class="design-tabs" role="tablist"><button role="tab" data-tab="themes" class="on" aria-selected="true">Themes</button><button role="tab" data-tab="cover" aria-selected="false">Cover</button><button role="tab" data-tab="paper" aria-selected="false">Pages</button><button role="tab" data-tab="desk" aria-selected="false">Desk</button></div>'+
+    '<section class="design-section on" data-section="themes">'+group('Choose a book theme','<div class="design-preset-grid">'+presets+'</div>')+'</section>'+
+    '<section class="design-section" data-section="cover">'+textInput('coverName','Name on the cover',32)+textInput('coverTitle','Book title',32)+
     group('Colors','<div class="design-colors">'+color('cover','Cover')+color('trim','Trim & binding')+'</div>')+
-    group('Cover design',option('layout'))+group('Cover material',option('material'))+group('Cover pattern',option('coverPattern'))+group('Emblem',option('motif'))+group('Lettering',option('font'))+
+    group('Cover design',option('layout'))+group('Cover material',option('material'))+group('Cover pattern',option('coverPattern'))+group('Binding',option('binding'))+group('Emblem',option('motif'))+group('Lettering',option('font'))+
     group('Cover picture','<div class="design-photo-row"><button type="button" class="design-choice" data-photo>Choose a photo</button><button type="button" class="design-choice" data-remove-photo>Remove photo</button><input type="file" accept="image/*" id="designPhoto" hidden></div>')+
     textInput('passenger','Inside cover name',32)+textInput('backNote','Message on the back',40)+'</section>'+
-    '<section class="design-section" data-section="paper">'+group('Paper color','<div class="design-colors">'+color('paper','Paper')+'</div>')+group('Paper colors',option('paperTone'))+group('Page pattern',option('paperPattern'))+group('Paper finish',option('grain'))+group('Page decorations',option('decorations'))+group('Doodle style',option('motif'))+'</section>'+
-    '<section class="design-section" data-section="desk">'+group('Book surroundings',option('environment'))+group('Favorite background color','<div class="design-colors">'+color('desk','Background')+'</div>')+'</section>'+
+    '<section class="design-section" data-section="paper"><div class="design-scope"><label for="pageScope">Decorate</label><select id="pageScope"><option value="all">All pages (book style)</option>'+pageIds.map(id=>'<option value="'+id+'">Page '+pageNumber(id)+(id===currentPage?' (open now)':'')+'</option>').join('')+'</select><button type="button" class="design-choice" data-clear-page hidden>Use book style for this page</button></div>'+group('Paper & accent colors','<div class="design-colors">'+color('paper','Paper')+color('pageAccent','Pattern & frame')+'</div>')+group('Paper colors',option('paperTone'))+group('Page pattern',option('paperPattern'))+group('Paper finish',option('grain'))+group('Page frame',option('pageFrame'))+group('Page decorations',option('decorations'))+group('Washi tape',option('tapeStyle'))+group('Page doodles',option('pageMotif'))+group('Page numbers',option('pageNumbers'))+'</section>'+
+    '<section class="design-section" data-section="desk">'+group('Book surroundings',option('environment'))+group('Favorite background color','<div class="design-colors">'+color('desk','Background')+'</div>')+group('Desk decorations',option('deskDecor'))+group('Sticker landing effect',option('celebration'))+'</section>'+
     '</div></div><div class="design-status" role="status" aria-live="polite"></div><div class="design-footer"><button class="btn ghost" type="button" data-reset-design>Reset look</button><button class="btn primary" type="button" data-apply-design>Save my book ✓</button></div></div>');
   const preview=$('.design-preview',sh), mini=$('.design-mini',sh), paper=$('.preview-paper',sh), status=$('.design-status',sh);
   function refresh() {
-    applyVariables(preview,draft);applyVariables(mini,draft);
+    applyVariables(preview,draft);applyVariables(mini,draft);preview.dataset.environment=draft.environment;$('.preview-desk-charms',sh).innerHTML=deskSceneHTML(draft);
     mini.innerHTML=decorHTML('cover','front',draft,texts);
     const count=$('.covercount',mini); if(count) count.textContent=stickers.size?stickers.size+' sticker'+(stickers.size===1?'':'s')+' collected':'ready for stickers!';
-    paper.innerHTML=paperHTML(pageSpec('p1','front',draft),draft);
+    const focus=pageScope==='all'?currentPage:pageScope, num=pageNumber(focus)||1;
+    const leftId=pageIds.includes('p'+(num%2?num-1:num))?'p'+(num%2?num-1:num):focus;
+    const rightId=num===1&&pageIds.includes('p2')?'p2':pageIds.includes('p'+(num%2?num:num+1))?'p'+(num%2?num:num+1):focus;
+    paper.innerHTML=[leftId,rightId].map((id,i)=>'<div class="preview-leaf'+(pageScope===id?' focus-page':'')+'">'+decorHTML(id,i?'front':'back',pageDesign(id,draft,draftPages),texts)+'</div>').join('');
+    $('.preview-paper-caption',sh).textContent=pageScope==='all'?'Book style · page preview':'Customizing page '+pageNumber(pageScope);
+    $('[data-clear-page]',sh).hidden=pageScope==='all'||!draftPages[pageScope];
     sh.querySelectorAll('[data-preset]').forEach(b=>{const on=b.dataset.preset===draft.preset;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
-    sh.querySelectorAll('[data-choice]').forEach(b=>{const on=draft[b.dataset.key]===b.dataset.choice;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
-    sh.querySelectorAll('[data-color]').forEach(i=>i.value=draft[i.dataset.color]);
+    sh.querySelectorAll('[data-choice]').forEach(b=>{const model=b.closest('[data-section=paper]')?scoped():draft;const on=model[b.dataset.key]===b.dataset.choice;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+    sh.querySelectorAll('[data-color]').forEach(i=>i.value=(i.closest('[data-section=paper]')?scoped():draft)[i.dataset.color]);
     sh.querySelectorAll('[data-book-text]').forEach(i=>{if(!Object.prototype.hasOwnProperty.call(texts,i.dataset.bookText))i.value=defaultBookText(i.dataset.bookText,draft);});
     $('[data-remove-photo]',sh).hidden=!draft.photo;
   }
   const cancel=()=>{if(!applying){photoJob++;closeModal();}};
   $('.close-design',sh).onclick=cancel;
+  $('#pageScope',sh).onchange=e=>{pageScope=e.target.value;refresh();};
+  $('[data-clear-page]',sh).onclick=()=>{if(applying||pageScope==='all')return;delete draftPages[pageScope];refresh();};
   sh.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+    activeTab=b.dataset.tab;preview.dataset.active=activeTab;refresh();
     sh.querySelectorAll('[data-tab]').forEach(t=>{t.classList.toggle('on',t===b);t.setAttribute('aria-selected',String(t===b));});
     sh.querySelectorAll('[data-section]').forEach(s=>s.classList.toggle('on',s.dataset.section===b.dataset.tab));
     $('.design-controls',sh).scrollTop=0;
@@ -830,10 +1107,10 @@ function openDesignStudio() {
     // Keep names and messages unchanged, unless explicitly edited in this studio.
     refresh();sfx.tap();
   });
-  sh.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{if(applying)return;draft[b.dataset.key]=b.dataset.choice;draft.preset='custom';refresh();sfx.tap();});
-  sh.querySelectorAll('[data-color]').forEach(i=>i.oninput=()=>{if(applying)return;draft[i.dataset.color]=i.value;draft.preset='custom';refresh();});
+  sh.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{if(applying)return;changeDesign(b.dataset.key,b.dataset.choice);refresh();sfx.tap();});
+  sh.querySelectorAll('[data-color]').forEach(i=>i.oninput=()=>{if(applying)return;changeDesign(i.dataset.color,i.value);refresh();});
   sh.querySelectorAll('[data-book-text]').forEach(i=>i.oninput=()=>{if(applying)return;texts[i.dataset.bookText]=i.value;refresh();});
-  $('[data-reset-design]',sh).onclick=()=>{if(applying)return;photoJob++;draft={...BASE_DESIGN};status.textContent='Default look restored in preview. Your stickers and text are unchanged.';refresh();};
+  $('[data-reset-design]',sh).onclick=()=>{if(applying)return;photoJob++;draft={...BASE_DESIGN};draftPages={};status.textContent='Default look restored in preview. Your stickers and text are unchanged.';refresh();};
   $('[data-photo]',sh).onclick=()=>{if(!applying){const f=$('#designPhoto',sh);f.value='';f.click();}};
   $('[data-remove-photo]',sh).onclick=()=>{if(applying)return;photoJob++;draft.photo='';refresh();};
   $('#designPhoto',sh).onchange=async e=>{
@@ -850,7 +1127,7 @@ function openDesignStudio() {
   $('[data-apply-design]',sh).onclick=async()=>{
     if(applying)return;applying=true;makerBusy=true;photoJob++;
     const btn=$('[data-apply-design]',sh);btn.disabled=true;btn.textContent='Saving…';status.textContent='';
-    const next={...state,design:normalizeDesign(draft),texts:{...texts}};
+    const next={...state,design:normalizeDesign(draft),texts:{...texts},pageDesigns:Object.fromEntries(Object.entries(draftPages).map(([id,p])=>[id,normalizePageOverride(p)]))};
     if(JSON.stringify(next.design)===JSON.stringify(BASE_DESIGN))delete next.design;
     // Explicit transaction before applying any changes; do not overwrite older data if it fails.
     clearTimeout(saveTimer);
@@ -919,19 +1196,22 @@ function pageSpec(id, side, d = bookDesign()) {
   if (d.paperTone === 'uniform') sp.paper='cream';
   sp.color=designPaperColor(d,sp.paper);
   if(d.paperPattern!=='varied')sp.pat=d.paperPattern==='blank'?'':d.paperPattern;
-  if(d.motif!=='plane'||!['both','doodles'].includes(d.decorations))delete sp.route;
+  const motif=d.pageMotif==='match'?d.motif:d.pageMotif;
+  if(motif!=='plane'||!['both','doodles'].includes(d.decorations))delete sp.route;
   if(!['both','tape'].includes(d.decorations))sp.washi=[];
-  if(!['both','doodles'].includes(d.decorations)||d.motif==='none')sp.doodle=null;
-  else if(d.motif!=='plane')sp.doodle.motif=d.motif;
+  if(!['both','doodles'].includes(d.decorations)||motif==='none')sp.doodle=null;
+  else if(motif!=='plane')sp.doodle.motif=motif;
+  if(d.pageNumbers==='hide')sp.n=0;
   return sp;
 }
-function decorHTML(id, side, d = bookDesign(), texts = state.texts) {
+function decorHTML(id, side, d = pageDesign(id), texts = state.texts) {
   const T=k=>'<span class="edt" data-text="'+k+'">'+esc(texts?.[k]??defaultBookText(k,d))+'</span>';
   const tape=i=>'background:url('+designTape(d,i).url+')';
   const badge=d.motif==='plane'?PLANE('#fff'):'';
-  const coverDeco='<div class="cover-pattern '+d.coverPattern+'"></div>';
+  const coverTile=craftPattern(d.coverPattern,d.trim);
+  const coverDeco='<div class="cover-pattern '+d.coverPattern+(coverTile?' craft-tile" style="background-image:url('+coverTile.url+')':'')+'"></div>';
   const insidePaper=paperHTML({paper:'kraft',pat:'',color:designPaperColor(d,'kraft')},d);
-  if (id === 'cover') return `<div class="paper cover" ${coverAttributes(d)} style="--name-scale:${Math.min(.145,Math.max(.066,1.55/Math.max(1,String(texts?.coverName??defaultBookText('coverName',d)).length)))}">${coverDeco}<div class="stitch"></div><div class="band"></div>
+  if (id === 'cover') return `<div class="paper cover" ${coverAttributes(d)} style="--name-scale:${Math.min(.145,Math.max(.066,1.55/Math.max(1,String(texts?.coverName??defaultBookText('coverName',d)).length)))}">${coverDeco}<div class="stitch"></div><div class="band"></div>${d.binding==='ribbon'?'<div class="binding-bow"><img src="'+motifArt('bow').url+'" alt=""></div>':''}
       ${coverEmblem(d)}
       <div class="coverlabel"><div class="bphead">${badge} ${T('bp')}</div><h1>${T('coverName')}</h1><h2>${T('coverTitle')}</h2>
         <div class="bpfoot"><span>${T('flightL')}<b>${T('flight')}</b></span><span>${T('seatL')}<b>${T('seat')}</b></span><span>${T('gateL')}<b>${T('gate')}</b></span></div></div>
@@ -1226,19 +1506,20 @@ function drawPageTexture(id, side) {
   if (side === 'front') { x.moveTo(0, 0); x.lineTo(W - R, 0); x.arcTo(W, 0, W, R, R); x.lineTo(W, H - R); x.arcTo(W, H, W - R, H, R); x.lineTo(0, H); }
   else { x.moveTo(W, 0); x.lineTo(R, 0); x.arcTo(0, 0, 0, R, R); x.lineTo(0, H - R); x.arcTo(0, H, R, H, R); x.lineTo(W, H); }
   x.closePath(); x.clip();
-  const design=bookDesign(), sp = pageSpec(id, side, design);
+  const design=pageDesign(id), sp = pageSpec(id, side, design);
   x.fillStyle = sp.color; x.fillRect(0, 0, W, H);
   if(design.grain==='textured'){x.fillStyle = x.createPattern(NOISE_TILE, 'repeat'); x.fillRect(0, 0, W, H);}
   // background pattern inside 6% / 7% inset
   const ix = W * .07, iy = H * .06, iw = W - 2 * ix, ih = H - 2 * iy;
   x.save(); x.beginPath(); x.rect(ix, iy, iw, ih); x.clip();
-  if (sp.pat === 'dots') { const g = W * .05; x.fillStyle = 'rgba(120,90,60,.22)'; for (let yy = iy + g / 2; yy < iy + ih; yy += g) for (let xx = ix + g / 2; xx < ix + iw; xx += g) { x.beginPath(); x.arc(xx, yy, 1.2, 0, 7); x.fill(); } }
+  if (sp.pat === 'dots') { const g = W * .05; x.fillStyle = pagePatternInk(design,'dots'); for (let yy = iy + g / 2; yy < iy + ih; yy += g) for (let xx = ix + g / 2; xx < ix + iw; xx += g) { x.beginPath(); x.arc(xx, yy, 1.2, 0, 7); x.fill(); } }
   const grid = (g, col) => { x.fillStyle = col; for (let yy = iy; yy < iy + ih; yy += g) x.fillRect(ix, yy, iw, 1); for (let xx = ix; xx < ix + iw; xx += g) x.fillRect(xx, iy, 1, ih); };
-  if (sp.pat === 'lines') { x.fillStyle='rgba(100,135,170,.2)'; for(let yy=iy+W*.06-1;yy<iy+ih;yy+=W*.06)x.fillRect(ix,yy,iw,1); }
-  if (sp.pat === 'grid') grid(W * .055, 'rgba(100,135,170,.13)');
+  if (sp.pat === 'lines') { x.fillStyle=pagePatternInk(design,'lines'); for(let yy=iy+W*.06-1;yy<iy+ih;yy+=W*.06)x.fillRect(ix,yy,iw,1); }
+  if (sp.pat === 'grid') grid(W * .055, pagePatternInk(design,'grid'));
   if (sp.pat === 'map') { grid(W * .11, 'rgba(100,135,170,.09)'); x.lineWidth = 1;
     [[.18, .16], [.3, .14]].forEach(([rr, a]) => { x.strokeStyle = `rgba(100,135,170,${a})`; x.beginPath(); x.arc(ix + iw / 2, iy + ih / 2, W * rr, 0, 7); x.stroke(); }); }
   x.restore();
+  pageTextureExtras(x,design,sp,W,H);
   if (sp.route) { const Rt = sp.route; x.save(); x.globalAlpha = .75; x.strokeStyle = '#6f93b5'; x.lineWidth = 1.5; x.setLineDash([3, 3]);
     x.beginPath(); x.moveTo(Rt.xa * W / 100, Rt.y1 * H / 100); x.quadraticCurveTo(50 * W / 100, Rt.cy * H / 100, Rt.xb * W / 100, Rt.y2 * H / 100); x.stroke();
     if (PLANE_P2D) { const s = W * .06 / 24; x.translate(Rt.px * W / 100, Rt.py * H / 100); x.rotate(Rt.ang * DEG); x.scale(s, s); x.translate(-12, -12); x.fillStyle = '#6f93b5'; x.fill(PLANE_P2D); }
@@ -1290,7 +1571,7 @@ function stickerImg(st) { if (!st.img) { st.img = new Image(); st.img.src = st.u
 const TEX = new Map();
 function texKey(id) {
   const pls = Object.entries(state.place).filter(([, pl]) => pl.page === id).map(([sid, pl]) => [sid, pl, stickers.get(sid) && stickers.get(sid).name]);
-  return pw + 'x' + ph + ':' + fontVer + ':' + JSON.stringify({...bookDesign(),photo:''}) + ':' + JSON.stringify(pls);
+  return pw + 'x' + ph + ':' + fontVer + ':' + JSON.stringify({...pageDesign(id),photo:''}) + ':' + JSON.stringify(pls);
 }
 function ensureTex(id) {
   const side = pageSide[id] || 'front'; let e = TEX.get(id); const key = texKey(id);
@@ -1513,7 +1794,7 @@ function showPlacement(st, pl) {
 function clearPlacement() { if (placementTrace) placementTrace.remove(); placementTrace = null; }
 function savePlacement(g, pl) {
   const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === pl.page).map(p => p.z)) + 1;
-  state.place[g.id] = {...pl, z, label: g.origin ? g.origin.label : true};
+  state.place[g.id] = {...pl, z, label: g.origin ? g.origin.label : stickers.get(g.id)?.decorative!==true};
 }
 
 document.addEventListener('pointerdown', e => {
@@ -1628,7 +1909,7 @@ document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) 
 
 /* ----- dragging (peel & stick) ----- */
 function defaultS(st) {
-  const a = st.h / st.w; let s = .42;
+  const a = st.h / st.w; let s = st.decorative ? .23 : .42;
   if (a * s * pw > .5 * ph) s = .5 * ph / (a * pw);
   return clamp(s, .12, .6);
 }
@@ -1720,7 +2001,7 @@ function endDragDOM(x, y, g, cancelled) {
     renderStickers(page);
     if (g.from === 'tray') renderTray();
     const el = stickerElById(g.id); if (el) { el.classList.add('stuck'); setTimeout(() => el.classList.remove('stuck'), 500); }
-    sfx.stick(); save(); return;
+    landingTwinkles(el); sfx.stick(); save(); return;
   }
   // dropped off the book: float back home
   const sr = g.startRect;
@@ -1736,7 +2017,7 @@ function placeFromTrayDOM(id) {
   const page = state.p < N() ? state.leaves[state.p].f : state.leaves[state.p - 1].b;
   const st = stickers.get(id); const r = Math.random;
   const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
-  state.place[id] = {page, x: .5 + (r() - .5) * .24, y: .45 + (r() - .5) * .2, s: defaultS(st), r: Math.round((r() - .5) * 20), z, label: true};
+  state.place[id] = {page, x: .5 + (r() - .5) * .24, y: .45 + (r() - .5) * .2, s: defaultS(st), r: Math.round((r() - .5) * 20), z, label: st.decorative!==true};
   renderStickers(page); renderTray();
   const el = stickerElById(id); if (el) { el.classList.add('stuck'); setTimeout(() => el.classList.remove('stuck'), 500); }
   sfx.peel(); setTimeout(() => sfx.stick(), 180); save();
@@ -1941,6 +2222,7 @@ function finishStick(d = sdrag) {
   if (d.page) {
     if (d.oldPage && d.oldPage !== d.page) renderStickers(d.oldPage);
     renderStickers(d.page);
+    if(d.phase==='lay'&&d.lay>=1)landingTwinkles(stickerElById(d.g.id));
     if (d.g.from === 'tray') { renderTray(); setTimeout(() => { if (!gest && !sdrag && !lastDrag) autoCollapse(); }, 350); }
   }
 }
@@ -1984,7 +2266,7 @@ function placeFromTray(id) {
   const page = state.p < N() ? state.leaves[state.p].f : state.leaves[state.p - 1].b;
   const st = stickers.get(id), r = Math.random;
   const z = Math.max(0, ...Object.values(state.place).filter(p => p.page === page).map(p => p.z)) + 1;
-  const pl = {page, x: .5 + (r() - .5) * .24, y: .45 + (r() - .5) * .2, s: defaultS(st), r: Math.round((r() - .5) * 20), z, label: true};
+  const pl = {page, x: .5 + (r() - .5) * .24, y: .45 + (r() - .5) * .2, s: defaultS(st), r: Math.round((r() - .5) * 20), z, label: st.decorative!==true};
   const card = trayList.querySelector(`[data-sid="${id}"]`);
   if (!card || !canGLStick(st)) { state.place[id] = pl; renderStickers(page); renderTray(); sfx.stick(); save(); return; }
   const ir = card.querySelector('img').getBoundingClientRect(), fr = faceEls[page].getBoundingClientRect();
@@ -2067,11 +2349,11 @@ function renderTray() {
   const free = [...stickers.values()].filter(s => !state.place[s.id]).sort((a, b) => b.created - a.created);
   $('#trayCount').textContent = stickers.size;
   $('#trayTip').textContent = free.length ? 'Drag a sticker onto a page, or tap it' : stickers.size ? 'Drag stickers here to take them off' : '';
-  trayList.innerHTML = `<button class="tadd" id="trayAdd"><b>＋</b>New sticker</button>` +
+  trayList.innerHTML = `<button class="tadd" id="trayAdd"><b>＋</b>New sticker</button><button class="tadd pack-add" id="trayPacks"><img src="${motifArt('bunny').url}" alt="">Sticker packs</button>` +
     free.map(s => `<div class="tcard${s.id === justMade ? ' new' : ''}" data-sid="${s.id}"><img src="${s.url}" alt=""><div class="tname">${esc(s.name)}</div></div>`).join('') +
-    (!stickers.size ? `<div class="trayempty">Take a photo of something you love and it becomes a sticker! ✨</div>` :
+    (!stickers.size ? `<div class="trayempty">Make a photo sticker or pick a cute sticker pack!</div>` :
       !free.length ? `<div class="trayempty">All your stickers are in the book! 🎉</div>` : '');
-  $('#trayAdd').onclick = openMaker;
+  $('#trayAdd').onclick = openMaker; $('#trayPacks').onclick=openStickerPacks;
   updateCoverCount();
 }
 $('#trayToggle').onclick = () => { if (gest || sdrag || lastDrag) return; setTray(!state.trayOpen); sfx.tap(); };
@@ -2142,11 +2424,56 @@ function download(blob, name) {
 
 /* ---------------- sticker maker ---------------- */
 let makerSession = null, makerBusy = false, bgLib = null, batch = null;
+function openStickerPacks() {
+  if(makerBusy||batch||gest||turn||sdrag||lastDrag)return;
+  sfx.init(); sfx.tap();
+  let pack='friends',saving=false,borderColor='#ffffff';const selected=new Set();
+  const sh=openModal('<div class="sheet pack-sheet" role="dialog" aria-label="Sticker drawer"><h2>Sticker drawer</h2><div class="pack-tabs" role="tablist">'+Object.entries(STICKER_PACKS).map(([k,p])=>'<button type="button" data-pack="'+k+'" role="tab">'+p.name+'</button>').join('')+'</div><div class="pack-grid" aria-label="Pick stickers"></div><div class="row" style="justify-content:space-between;align-items:center"><span class="pack-count" aria-live="polite"></span><label class="design-color"><input type="color" id="packBorder" value="#ffffff">Sticker edge</label></div><div class="row"><button type="button" class="btn ghost" data-x>Cancel</button><button type="button" class="btn primary" data-collect disabled>Add to tray</button></div></div>');
+  const grid=$('.pack-grid',sh),btn=$('[data-collect]',sh),count=$('.pack-count',sh);
+  function updateCount(){count.textContent=selected.size?selected.size+' selected':'Tap your favorites';btn.disabled=!selected.size||saving;btn.textContent=selected.size?'Add '+selected.size+' to tray':'Add to tray';}
+  function paint(){
+    sh.querySelectorAll('[data-pack]').forEach(b=>{b.classList.toggle('on',b.dataset.pack===pack);b.setAttribute('aria-selected',String(b.dataset.pack===pack));});
+    grid.innerHTML=STICKER_PACKS[pack].items.map(k=>'<button type="button" class="pack-art'+(selected.has(k)?' on':'')+'" data-art="'+k+'" aria-pressed="'+selected.has(k)+'"><img src="'+motifArt(k).url+'" alt=""><span>'+CUTE_ART[k][0]+'</span></button>').join('');
+    grid.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>{if(saving)return;const k=b.dataset.art;if(selected.has(k))selected.delete(k);else selected.add(k);b.classList.toggle('on',selected.has(k));b.setAttribute('aria-pressed',String(selected.has(k)));updateCount();sfx.tap();});updateCount();
+  }
+  sh.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>{if(!saving){pack=b.dataset.pack;paint();}});
+  $('#packBorder',sh).oninput=e=>borderColor=e.target.value;
+  $('[data-x]',sh).onclick=()=>{if(!saving)closeModal();};
+  btn.onclick=async()=>{
+    if(!selected.size||saving)return;saving=true;makerBusy=true;let added=0,lastId;
+    sh.querySelectorAll('button,input').forEach(e=>e.disabled=true);btn.textContent='Making stickers…';
+    try{
+      for(const k of [...selected]){const cut=trim(drawCuteArt(k,384));if(!cut)throw new Error('Could not make sticker');const st=await saveSticker(cut,bordered(cut,1,borderColor),CUTE_ART[k][0],{decorative:true});selected.delete(k);lastId=st.id;added++;}
+      closeModal();if(!state.trayOpen)setTray(true);renderTray();sfx.sparkle();if(lastId)sparkles(trayList.querySelector('[data-sid="'+lastId+'"]'));toast(added+' cute sticker'+(added===1?'':'s')+' added!');
+    }catch(e){console.warn(e);renderTray();sh.querySelectorAll('button,input').forEach(e=>e.disabled=false);toast('Could not save all stickers. Try adding the remaining ones.');}
+    finally{saving=false;makerBusy=false;if(sh.isConnected)paint();}
+  };paint();
+}
+function openNameSticker() {
+  let style='pill',ink='#724966',fill='#ffd9e9',font='hand',cut=null;
+  const sh=openModal('<div class="sheet"><h2>Make a name sticker</h2><div class="finish"><div class="finprev"><img id="nameStickerPreview" alt="Name sticker preview"></div><div class="fin-side"><label for="nameStickerText">Your words</label><input id="nameStickerText" type="text" maxlength="28" placeholder="My name" value="'+esc(String(textVal('coverName')).replace(/\x27s$|’s$/,''))+'"><label>Shape</label><div class="seg"><button data-shape="pill" class="on">Label</button><button data-shape="heart">Heart</button><button data-shape="cloud">Cloud</button></div><label>Lettering</label><div class="seg"><button data-font="hand" class="on">Handwritten</button><button data-font="round">Rounded</button><button data-font="classic">Classic</button></div><div class="design-colors"><label class="design-color"><input type="color" id="nameStickerFill" value="'+fill+'">Sticker</label><label class="design-color"><input type="color" id="nameStickerInk" value="'+ink+'">Text</label></div></div></div><div class="row"><button type="button" class="btn ghost" data-x>Back</button><button type="button" class="btn primary" data-next>Next</button></div></div>');
+  const input=$('#nameStickerText',sh);
+  const refresh=()=>{
+    const text=input.value.trim()||'My name';const w=520,h=style==='pill'?205:320,c=newCanvas(w,h),x=c.getContext('2d');x.fillStyle=fill;x.strokeStyle=blendColor(fill,'#66405b',.22);x.lineWidth=6;x.lineJoin='round';x.beginPath();
+    if(style==='heart'){x.moveTo(w/2,h-9);x.bezierCurveTo(-130,95,81,-56,w/2,66);x.bezierCurveTo(w-81,-56,w+130,95,w/2,h-9);}
+    else if(style==='cloud'){x.moveTo(87,h-25);x.bezierCurveTo(-12,h-30,-14,92,86,92);x.bezierCurveTo(72,0,205,-10,260,49);x.bezierCurveTo(350,-10,449,18,440,91);x.bezierCurveTo(544,91,540,h-25,440,h-25);x.closePath();}
+    else if(x.roundRect)x.roundRect(10,10,w-20,h-20,60);else x.rect(10,10,w-20,h-20);
+    x.fill();x.stroke();x.textAlign='center';x.textBaseline='middle';x.fillStyle=ink;let size=style==='heart'?77:88;
+    const y=style==='heart'?126:h/2;do{x.font='700 '+size+'px '+BOOK_FONTS[font];if(x.measureText(text).width<w*(style==='heart'?.64:.84))break;size-=2;}while(size>20);
+    x.fillText(text,w/2,y,w*(style==='heart'?.64:.84));cut=trim(c);$('#nameStickerPreview',sh).src=bordered(cut,1).toDataURL('image/png');
+  };
+  input.oninput=refresh;$('#nameStickerFill',sh).oninput=e=>{fill=e.target.value;refresh();};$('#nameStickerInk',sh).oninput=e=>{ink=e.target.value;refresh();};
+  sh.querySelectorAll('[data-shape],[data-font]').forEach(b=>b.onclick=()=>{if(b.dataset.shape)style=b.dataset.shape;else font=b.dataset.font;sh.querySelectorAll('[data-shape]').forEach(t=>t.classList.toggle('on',t.dataset.shape===style));sh.querySelectorAll('[data-font]').forEach(t=>t.classList.toggle('on',t.dataset.font===font));refresh();});
+  $('[data-x]',sh).onclick=openMaker;$('[data-next]',sh).onclick=()=>openFinish(cut,{name:input.value.trim(),decorative:true});refresh();
+}
+
 function openMaker() {
+  if(makerBusy||batch||gest||turn||sdrag||lastDrag)return;
   sfx.init(); sfx.tap();
   const sh = openModal(`<div class="sheet"><h2>Make new stickers ✂️</h2>
     <button class="picker" id="pick"><b>📷</b>Take a photo or choose some<small>Pick one photo, or several at once. The magic scissors cut out the main thing in each picture and turn it into a sticker.</small></button>
-    <div class="row"><button class="btn ghost" data-x>Cancel</button></div></div>`);
+    <div class="maker-options"><button type="button" class="maker-option" data-packs><img src="${motifArt('bunny').url}" alt="">Sticker packs</button><button type="button" class="maker-option" data-name-sticker><img src="${motifArt('heart').url}" alt="">Name sticker</button></div><div class="row"><button class="btn ghost" data-x>Cancel</button></div></div>`);
+  $('[data-packs]',sh).onclick=openStickerPacks; $('[data-name-sticker]',sh).onclick=openNameSticker;
   $('#pick', sh).onclick = () => { const f = $('#fileIn'); f.value = ''; f.click(); };
   $('[data-x]', sh).onclick = closeModal;
 }
@@ -2429,7 +2756,7 @@ function openEditor(orig, cut, note, opts) {
 /* ----- batch: several photos at once ----- */
 async function processBatch(files) {
   if (files.length > 20) { toast('Making the first 20 stickers'); files = files.slice(0, 20); }
-  batch = {items: files.map((f, i) => ({file: f, status: 'waiting', name: ''})), level: 1, cancelled: false, running: true};
+  batch = {items: files.map((f, i) => ({file: f, status: 'waiting', name: ''})), level: 1, borderColor:'#ffffff', cancelled: false, running: true};
   makerBusy = true; openBatch();
   const b = batch;
   for (let i = 0; i < b.items.length; i++) {
@@ -2456,11 +2783,12 @@ function openBatch() {
         <div class="bacts"><button class="tool" data-edit="${i}">✏️ Fix</button><button class="tool" data-del="${i}">✕</button></div>
       </div>`).join('')}</div>
     <div class="row" style="justify-content:space-between">
-      <div class="seg" style="width:280px"><button data-l="0">Thin</button><button data-l="1">Medium</button><button data-l="2">Thick</button></div>
+      <div class="seg" style="width:220px"><button data-l="0">Thin</button><button data-l="1">Medium</button><button data-l="2">Thick</button></div><label class="design-color"><input type="color" id="batchBorder" value="${b.borderColor||'#ffffff'}">Edge</label>
       <div style="display:flex;gap:10px"><button class="btn ghost" id="bcancel">Cancel</button><button class="btn primary" id="badd">Add all to my book 📒</button></div>
     </div></div>`);
   sh.querySelectorAll('[data-l]').forEach(x => { x.classList.toggle('on', +x.dataset.l === b.level);
     x.onclick = () => { b.level = +x.dataset.l; sh.querySelectorAll('[data-l]').forEach(y => y.classList.toggle('on', y === x)); b.items.forEach((it, i) => { it.preview = null; updateCard(i); }); sfx.tap(); }; });
+  $('#batchBorder',sh).oninput=e=>{b.borderColor=e.target.value;b.items.forEach((it,i)=>{it.preview=null;updateCard(i);});};
   sh.querySelectorAll('.bname').forEach(inp => inp.oninput = () => { b.items[+inp.dataset.i].name = inp.value; });
   sh.querySelectorAll('[data-edit]').forEach(x => x.onclick = () => {
     const it = b.items[+x.dataset.edit]; if (!it.full) return;
@@ -2476,7 +2804,7 @@ function updateCard(i) {
   if (!batch) return; const it = batch.items[i], el = $('#bc' + i); if (!el) return;
   const pv = el.querySelector('.bprev'), stt = el.querySelector('.bstat');
   if (it.final) {
-    if (!it.preview) it.preview = bordered(it.final, batch.level).toDataURL('image/png');
+    if (!it.preview) it.preview = bordered(it.final, batch.level, batch.borderColor).toDataURL('image/png');
     pv.innerHTML = `<img src="${it.preview}" alt="">`;
   } else pv.innerHTML = it.status === 'cutting' ? '<div class="scissors">✂️</div>' : '';
   stt.textContent = {waiting: 'Waiting…', cutting: it.dl != null && it.dl < 100 ? `Getting scissors ready ${it.dl}%` : 'Cutting…', done: 'Ready ✓',
@@ -2495,7 +2823,7 @@ async function addBatch() {
   $('#badd').textContent = 'Adding…'; modal.querySelectorAll('button,input').forEach(el=>el.disabled=true);
   let lastId = null;
   for (const it of list) {
-    try {const st=await saveSticker(it.final,bordered(it.final,b.level),it.name.trim());lastId=st.id;it.removed=true;}
+    try {const st=await saveSticker(it.final,bordered(it.final,b.level,b.borderColor),it.name.trim());lastId=st.id;it.removed=true;}
     catch(e){b.saving=false;renderTray();if(batch===b){openBatch();toast('Some stickers could not be saved. Retry the remaining ones.');}return;}
   }
   batch = null; closeModal();
@@ -2503,10 +2831,10 @@ async function addBatch() {
   sfx.sparkle(); if (lastId) sparkles(trayList.querySelector(`[data-sid="${lastId}"]`));
   toast(`${list.length} new stickers landed! ✈️`);
 }
-async function saveSticker(cut, stickerCanvas, name) {
+async function saveSticker(cut, stickerCanvas, name, options={}) {
   if(!bookLoaded)throw new Error('Book not loaded');
   const [stickerBlob, cutBlob] = await Promise.all([canvasToBlob(stickerCanvas), canvasToBlob(cut)]);
-  const st = {id: uid(), name, created: Date.now(), w: stickerCanvas.width, h: stickerCanvas.height, stickerBlob, cutBlob};
+  const st = {id: uid(), name, created: Date.now(), w: stickerCanvas.width, h: stickerCanvas.height, stickerBlob, cutBlob,...(options.decorative?{decorative:true}:{})};
   st.url = URL.createObjectURL(stickerBlob); stickerImg(st);
   try { await DB.put(dbRecord(st)); } catch (e) { URL.revokeObjectURL(st.url); throw e; }
   stickers.set(st.id, st);
@@ -2530,7 +2858,7 @@ function tinted(src, color) {
   const c = newCanvas(src.width, src.height), x = c.getContext('2d');
   x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c;
 }
-function bordered(cut, level) {
+function bordered(cut, level, borderColor='#ffffff') {
   const w = cut.width, h = cut.height;
   const b = Math.max(5, Math.round(Math.max(w, h) * [.022, .036, .055][level]));
   const pad = b + 6;
@@ -2548,33 +2876,39 @@ function bordered(cut, level) {
     o.drawImage(img, pad, pad);
   };
   stamp(tinted(sil, '#cbbfab'), b + 1.6);
-  stamp(sil, b);
+  stamp(borderColor==='#ffffff'?sil:tinted(sil,borderColor), b);
   o.drawImage(cut, pad, pad);
   return out;
 }
-function openFinish(cut) {
-  let level = 1;
+function openFinish(cut,options={}) {
+  let level = 1, borderColor='#ffffff';
   const sh = openModal(`<div class="sheet"><h2>Your new sticker!</h2>
     <div class="finish"><div class="finprev"><img id="finImg" alt=""></div>
       <div class="fin-side">
-        <label>Sticker name (optional)</label><input type="text" id="finName" maxlength="28" placeholder="No name">
+        <label>Sticker name (optional)</label><input type="text" id="finName" maxlength="28" placeholder="No name" value="${esc(options.name||'')}">
         <div class="date">Collected ${fmtDate(Date.now())}</div>
-        <label>White border</label><div class="seg"><button data-l="0">Thin</button><button data-l="1" class="on">Medium</button><button data-l="2">Thick</button></div>
+        <label>Die-cut edge</label><div class="seg"><button data-l="0">Thin</button><button data-l="1" class="on">Medium</button><button data-l="2">Thick</button></div><label class="design-color"><input type="color" id="finBorder" value="#ffffff">Edge color</label>
       </div></div>
     <div class="row"><button class="btn primary" id="add">Add to my book 📒</button></div></div>`);
   let stickerCanvas = null;
-  const draw = () => { stickerCanvas = bordered(cut, level); $('#finImg', sh).src = stickerCanvas.toDataURL('image/png'); };
+  const draw = () => { stickerCanvas = bordered(cut, level, borderColor); $('#finImg', sh).src = stickerCanvas.toDataURL('image/png'); };
   draw();
+  $('#finBorder',sh).oninput=e=>{borderColor=e.target.value;draw();};
   sh.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { level = +b.dataset.l; sh.querySelectorAll('[data-l]').forEach(x => x.classList.toggle('on', x === b)); draw(); sfx.tap(); });
   $('#add', sh).onclick = async () => {
-    const btn = $('#add', sh); btn.disabled = true;
+    const btn = $('#add', sh); if(makerBusy)return;btn.disabled = true;makerBusy=true;
     const name = $('#finName', sh).value.trim();
-    let st;try{st=await saveSticker(cut,stickerCanvas,name);}catch(e){btn.disabled=false;toast('Could not save sticker. Try again or free space.');return;}
+    let st;try{st=await saveSticker(cut,stickerCanvas,name,options);}catch(e){btn.disabled=false;toast('Could not save sticker. Try again or free space.');return;}finally{makerBusy=false;}
     closeModal(); justMade = st.id; if (!state.trayOpen) setTray(true); renderTray(); justMade = null;
     sfx.sparkle(); sparkles(trayList.querySelector(`[data-sid="${st.id}"]`)); toast('New sticker landed! Drag it into your book ✈️');
   };
 }
 function dbRecord(st) { const {url, img, gl, ...rest} = st; return rest; }
+function landingTwinkles(el) {
+  if(!el||bookDesign().celebration==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const r=el.getBoundingClientRect();
+  for(let i=0;i<5;i++){const q=document.createElement('span'),a=i*Math.PI*2/5;q.className='stick-twinkle';q.textContent=i%2?'✧':'✦';q.setAttribute('aria-hidden','true');q.style.left=(r.left+r.width/2+Math.cos(a)*r.width*.38)+'px';q.style.top=(r.top+r.height/2+Math.sin(a)*r.height*.38)+'px';q.style.setProperty('--tx',Math.cos(a)*18+'px');q.style.setProperty('--ty',Math.sin(a)*18+'px');document.body.append(q);setTimeout(()=>q.remove(),620);}
+}
 function sparkles(el) {
   if (!el) return; const r = el.getBoundingClientRect();
   for (let i = 0; i < 12; i++) {
@@ -2644,6 +2978,7 @@ function buildSky() {
     const saved = await DB.get('book');
     if (saved && Array.isArray(saved.leaves)) state = Object.assign(state, saved);
     if(state.design)state.design=normalizeDesign(state.design);
+    if(state.pageDesigns){const ids=new Set(state.leaves.flatMap(l=>[l.f,l.b]));state.pageDesigns=Object.fromEntries(Object.entries(state.pageDesigns).filter(([id])=>ids.has(id)&&/^p\d+$/.test(id)).map(([id,raw])=>[id,normalizePageOverride(raw)]));}
     for (const s of (await DB.all()) || []) { s.url = URL.createObjectURL(s.stickerBlob); stickers.set(s.id, s); stickerImg(s); }
     for (const id in state.place) if (!stickers.has(id)) delete state.place[id];
     bookLoaded=true;

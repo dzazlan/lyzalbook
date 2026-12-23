@@ -34,7 +34,7 @@ function harness() {
     dragLayer:{hasPointerCapture:()=>false},stickCv:{style:{display:'none'}},
     StickCurl:{ok:true,draw:o=>rendered.push(o.sheets[0]),clear:noop,del:noop},
     sfx:new Proxy({},{get:()=>noop}),performance:{now:()=>clock},requestAnimationFrame:cb=>frames.push(cb),setTimeout:noop,
-    renderStickers:noop,renderTray:noop,autoCollapse:noop,save:noop,setTray:noop,stickerTex:()=>st.gl,
+    renderStickers:noop,renderTray:noop,autoCollapse:noop,landingTwinkles:noop,stickerElById:()=>originEl,save:noop,setTray:noop,stickerTex:()=>st.gl,
     originEl,otherEl,st,rendered,gest:null,sdrag:null,lastDrag:null,placementTrace:null});
   const names=['bookRect','pageAt','overTray','placementAt','showPlacement','clearPlacement','savePlacement','applyPl',
     'curlGeom','startStick','moveDrag','toLocal','flatStickGeom','stickGeom','heldPlacement','layTarget','renderStick',
@@ -73,7 +73,7 @@ test('left-edge peel holds face up; trace precisely matches saved cross-page dro
   const {z,label,...saved}=state.place.s;
   assert.deepEqual(plain(saved),pl);assert.equal(label,false);
   assert.equal(run('sdrag'),null);assert.equal(run('placementTrace'),null);
-  assert.equal(run('stickCv.style.display'),'none');assert.equal(originEl.style.visibility,'');
+  assert.equal(run('stickCv.style.display'),'none');assert.equal(run('StickCurl.ok'),true);assert.equal(originEl.style.visibility,'');
 });
 test('quick releases settle on intended page; incomplete peel returns to origin',()=>{
   let h=harness(), before=plain(h.state.place.s);

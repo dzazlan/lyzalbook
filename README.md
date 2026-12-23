@@ -22,6 +22,19 @@ A cozy sticker collection book for iPad (landscape). Take or choose a photo, and
 
 Existing v11 albums are loaded from the same IndexedDB database without clearing their contents. Each iPad/browser installation keeps its own local design and collection; they are not synchronized. Individual PNG exports remain available, but a complete album backup is not yet included.
 
+## Version 13 — Cute craft-table update
+
+- **17 book themes**, including Bunny Picnic, Teddy Day, Kitty Café, Sweet Shop, Cloud Nine, Forest Friends, Happy Hearts and Butterfly Meadow.
+- **Sticker drawer** with five packs of 24 original, locally drawn illustrations. Select favorites, then add them to the tray. They use the same peeling, placement, rotation, resizing, export and storage workflows as photo stickers.
+- Design a custom name sticker, or choose a colored die-cut edge for individual or batch photo stickers.
+- New velvet and pearl covers, scalloped nameplates, bows and binding styles, paper prints, frames, tape designs, desk charms and optional landing sparkles.
+- Choose **Design → Pages → Decorate** to customize the entire book or one numbered page. Individual page overrides do not change the cover, neighboring pages or stickers. Previews use the same print patterns as the page-curl texture renderer.
+- Existing saved albums, names and stickers remain in the same local database. Built-in artwork does not require an internet download.
+
+### Regression checks
+
+Run `node --test sticker-regression.test.cjs craft-design.test.cjs` to check the design and gesture models with no extra dependencies. Browser and iPad visual/device testing is still recommended.
+
 ## Run it
 Turn on GitHub Pages (Settings → Pages → Deploy from branch → `main` / root), then open the Pages link on the iPad in Safari. Use **Share → Add to Home Screen** to get a full-screen app.
 
