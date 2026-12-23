@@ -380,15 +380,19 @@ body[data-personalized="yes"] .glass{background:linear-gradient(180deg,rgba(255,
 .tcard img{position:relative}
 .brand{max-width:42vw;min-width:0;overflow:hidden;text-overflow:ellipsis}.tb{flex:none}
 #designBtn{background:rgba(255,255,255,.15);padding:0 13px}
-.design-sheet{width:min(1000px,95vw);max-width:95vw;max-height:92vh;display:flex;flex-direction:column;padding:18px 22px 16px;overflow:hidden}
+.design-sheet{background:#fbf4e6;width:min(1000px,95vw);max-width:95vw;max-height:92vh;display:flex;flex-direction:column;padding:18px 22px 16px;overflow:hidden}
 .design-sheet .design-header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}
 .design-sheet h2{margin:0;line-height:1.03}
 .design-sheet .close-design{height:44px;width:44px;border-radius:50%;border:0;background:#eee3d0;color:var(--ink);font-size:24px;flex:none}
 .design-body{display:grid;grid-template-columns:minmax(210px,.8fr) minmax(320px,1.2fr);gap:20px;min-height:0;overflow:hidden}
 .design-preview{min-height:0;background:radial-gradient(ellipse at 10% 0%,rgba(255,255,255,.65),transparent 75%),linear-gradient(135deg,var(--desk-top),var(--desk-bottom));border-radius:18px;padding:14px 12px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;overflow:hidden}
-.design-mini{--pw:clamp(145px,22vw,210px);--ph:calc(var(--pw)*1.3333);position:relative;width:var(--pw);height:var(--ph);border-radius:4px 10px 10px 4px;box-shadow:3px 4px 0 #eadcc3,6px 7px 0 #bfab8d,9px 13px 20px #2113074a;overflow:hidden;flex:none}
-.design-mini .paper{position:absolute;inset:0}.design-mini .coverhint{animation:none}.design-mini .covercount{font-size:calc(var(--pw)*.058)}.design-mini .edt{outline:none!important;background:transparent!important}
-.preview-paper{height:34px;width:90%;border-radius:7px;box-shadow:0 3px 5px #432b1f3a;position:relative;overflow:hidden;flex:none}
+.design-mini{--pw:clamp(145px,23vw,235px);--ph:calc(var(--pw)*1.3333);position:relative;width:var(--pw);height:var(--ph);border-radius:4px 10px 10px 4px;box-shadow:3px 4px 0 #eadcc3,6px 7px 0 #bfab8d,9px 13px 20px #2113074a;overflow:hidden;flex:none}
+.design-mini .paper{position:absolute;inset:0}
+.design-mini .coverlabel h2{font-family:'Fredoka',system-ui,sans-serif;font-size:calc(var(--pw)*.058);font-weight:600;margin:2% 0 0;line-height:1.15;letter-spacing:.035em;color:#4a3526}
+.design-mini .coverlabel h1{font-size:calc(var(--pw)*var(--name-scale,.135));line-height:1.03}
+.design-mini .paper.cover[data-cover-layout="minimal"] .coverlabel h2{color:var(--cover-header-ink,#fff)}
+.design-mini .coverhint{animation:none}.design-mini .covercount{font-size:calc(var(--pw)*.058)}.design-mini .edt{outline:none!important;background:transparent!important}
+.preview-paper{--pw:210px;height:48px;width:90%;border-radius:7px;box-shadow:0 3px 5px #432b1f3a;position:relative;overflow:hidden;flex:none}
 .preview-paper .paper::before{inset:0}
 .design-controls{overflow:auto;min-height:0;padding:0 6px 8px 2px;touch-action:pan-y;scrollbar-width:thin}
 .design-tabs{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:0;z-index:2;background:#fbf4e6;padding:0 0 5px}
@@ -475,7 +479,7 @@ body[data-personalized="yes"] .glass{background:linear-gradient(180deg,rgba(255,
 /* =========================================================
    Lyzal's Sticker Book
    ========================================================= */
-const APP_VERSION = '12';
+const APP_VERSION = '12.1';
 const $ = (s, el = document) => el.querySelector(s);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const DEG = Math.PI / 180;
@@ -721,7 +725,7 @@ function designVariables(d) {
 }
 function applyVariables(el,d) { for (const [k,v] of Object.entries(designVariables(d))) el.style.setProperty(k,v); }
 function applyBookDesign() {
-  if (!state.design) { delete document.body.dataset.personalized; delete document.body.dataset.desk; return; }
+  if (!state.design) { delete document.body.dataset.personalized; delete document.body.dataset.desk; for(const k in designVariables(BASE_DESIGN))document.body.style.removeProperty(k);return; }
   const d=bookDesign();
   document.body.dataset.personalized='yes';
   document.body.dataset.desk=d.environment;
@@ -781,7 +785,7 @@ function openDesignStudio() {
   let draft={...bookDesign()}, texts={...(state.texts||{})}, photoJob=0, applying=false;
   const option=(k)=>'<div class="design-options">'+DESIGN_OPTIONS[k].map(([v,label])=>'<button class="design-choice" data-key="'+k+'" data-choice="'+v+'" type="button">'+label+'</button>').join('')+'</div>';
   const group=(label,html)=>'<div class="design-group"><label>'+label+'</label>'+html+'</div>';
-  const textInput=(key,label,max=40)=>group(label,'<input type="text" autocomplete="off" maxlength="'+max+'" data-book-text="'+key+'" value="'+esc(texts[key]??defaultBookText(key,draft))+'">');
+  const textInput=(key,label,max=40)=>'<div class="design-group"><label for="design-'+key+'">'+label+'</label><input id="design-'+key+'" type="text" autocomplete="off" maxlength="'+max+'" data-book-text="'+key+'" value="'+esc(texts[key]??defaultBookText(key,draft))+'"></div>';
   const color=(k,label)=>'<label class="design-color"><input type="color" data-color="'+k+'" value="'+draft[k]+'"><span>'+label+'</span></label>';
   const presets=Object.entries(DESIGN_PRESETS).map(([key,p])=>'<button type="button" class="design-preset" data-preset="'+key+'"><span style="--sw:'+p.cover+'">'+p.icon+'</span>'+p.name+'</button>').join('');
   const sh=openModal('<div class="sheet design-sheet" role="dialog" aria-modal="true" aria-label="Design my book">'+
@@ -842,6 +846,7 @@ function openDesignStudio() {
     if(applying)return;applying=true;makerBusy=true;photoJob++;
     const btn=$('[data-apply-design]',sh);btn.disabled=true;btn.textContent='Saving…';status.textContent='';
     const next={...state,design:normalizeDesign(draft),texts:{...texts}};
+    if(JSON.stringify(next.design)===JSON.stringify(BASE_DESIGN))delete next.design;
     // Explicit transaction before applying any changes; do not overwrite older data if it fails.
     clearTimeout(saveTimer);
     try {
@@ -882,7 +887,7 @@ function openTextEdit(k) {
   $('[data-reset]', sh).onclick = () => apply(null);
   $('[data-x]', sh).onclick = closeModal;
 }
-function updateBrand() { const b = $('.brand'); if (b) { b.firstChild.nodeValue = textVal('coverName') + ' '; b.querySelector('span').textContent = state.texts && state.texts.coverTitle != null ? textVal('coverTitle') : 'Sticker Book'; } }
+function updateBrand() { const b = $('.brand'); if (b) { b.firstChild.nodeValue = textVal('coverName') ? textVal('coverName') + ' ' : ''; b.querySelector('span').textContent = state.texts && state.texts.coverTitle != null ? textVal('coverTitle') : 'Sticker Book'; } }
 function pageSpec(id, side, d = bookDesign()) {
   const r = rng(id + 'decor'), n = pageNumber(id) || 0;
   const sp = {id, side, n, paper: n % 3 === 0 ? 'kraft' : 'cream', pat: ['', 'dots', 'map', 'grid', '', 'map'][Math.floor(r() * 6)]};
@@ -2370,7 +2375,7 @@ function updateBatchFooter() {
 async function addBatch() {
   const b = batch; if (!b || b.running || b.saving) return; b.saving=true;
   const list = b.items.filter(it => !it.removed && it.final);
-  $('#badd').disabled = true; $('#badd').textContent = 'Adding…'; $('#bcancel').disabled=true;
+  $('#badd').textContent = 'Adding…'; modal.querySelectorAll('button,input').forEach(el=>el.disabled=true);
   let lastId = null;
   for (const it of list) {
     try {const st=await saveSticker(it.final,bordered(it.final,b.level),it.name.trim());lastId=st.id;it.removed=true;}
